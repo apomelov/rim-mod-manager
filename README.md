@@ -65,3 +65,7 @@ Native packages for Linux, Windows and macOS are built by GitHub Actions (`.gith
 - [About.xml](docs/about-xml.md): what is read from a mod
 - [Activation sort](docs/sort.md): how the load order is computed
 - [Finding translations](docs/translations.md): how translation suggestions work
+
+## License
+
+[MIT](LICENSE).
