@@ -46,5 +46,4 @@ Before spawning, say why and how many agents.
 
 ## Communication
 
-- Conversation in Russian; code, comments, commit messages and docs in English.
-- Be concise: a recommendation, not a survey of every option.
+- Code, comments, commit messages and docs in English. (Conversation style is set in the user-level `~/.claude/CLAUDE.md`.)
