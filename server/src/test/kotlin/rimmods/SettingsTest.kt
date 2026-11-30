@@ -31,6 +31,7 @@ class SettingsTest {
             workshopDir: ~/ws
             localModsDir: /local/Mods
             port: 9000
+            adbPath: ~/Android/Sdk/platform-tools/adb
             """.trimIndent(),
         )
         val s = Settings.load(dir, home = "/home/u")!!
@@ -40,6 +41,7 @@ class SettingsTest {
         assertEquals(dir.resolve("library.yaml"), s.libraryFile)
         assertEquals(dir.resolve("backups"), s.backupDir)
         assertEquals(9000, s.port)
+        assertEquals(Path("/home/u/Android/Sdk/platform-tools/adb"), s.adbPath)
     }
 
     @Test
@@ -62,6 +64,9 @@ class SettingsTest {
         val s = Settings(dir, Path("/g"), Path("/c"), workshopDir = null, localModsDir = Path("/m"), libraryFile = Path("/lib/library.yaml"), port = 9001)
         Settings.save(s)
         assertEquals(s, Settings.load(dir, home = "/home/u"))
+        val withAdb = s.copy(adbPath = Path("/sdk/adb"))
+        Settings.save(withAdb)
+        assertEquals(withAdb, Settings.load(dir, home = "/home/u"))
     }
 
     @Test

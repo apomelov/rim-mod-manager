@@ -191,6 +191,66 @@ export async function activate(build: string): Promise<ActivationResult> {
   return res.json();
 }
 
+export interface AdbStatus {
+  /** The adb in use, when usable. */
+  path?: string;
+  /** `adbPath` as saved in settings.yaml. */
+  setting?: string;
+  /** Why sending is not possible. */
+  problem?: string;
+}
+
+export interface Device {
+  serial: string;
+  /** `device` when ready; `unauthorized`, `offline`, … otherwise. */
+  state: string;
+}
+
+export interface PresetPreview {
+  build: string;
+  plan: ActivationPlan;
+  /** File name pushed to the phone. */
+  file: string;
+  entries: number;
+  /** Dependencies not on the PC, sent with a Workshop id. */
+  missingSent: string[];
+  /** Dependencies not on the PC without a Workshop id: left out. */
+  missingLeftOut: string[];
+  /** Sent without a Workshop id: the phone cannot download them. */
+  noWorkshopId: string[];
+}
+
+export interface SendResult {
+  build: string;
+  file: string;
+  entries: number;
+}
+
+async function getJson<T>(url: string): Promise<T> {
+  const res = await fetch(url);
+  if (!res.ok) throw await errorOf(res, url);
+  return res.json();
+}
+
+async function postJson<T>(url: string, body: object): Promise<T> {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw await errorOf(res, url);
+  return res.json();
+}
+
+export const phone = {
+  adb: () => getJson<AdbStatus>("/api/phone/adb"),
+  /** Checks and saves `adbPath`; "" clears it (adb from PATH). */
+  setAdbPath: (path: string) => postJson<AdbStatus>("/api/phone/adb", { path }),
+  devices: () => getJson<{ devices: Device[] }>("/api/phone/devices").then((r) => r.devices),
+  preview: (build: string) => getJson<PresetPreview>(`/api/builds/preset?build=${encodeURIComponent(build)}`),
+  send: (build: string, serial?: string) => postJson<SendResult>("/api/builds/send", { build, serial }),
+};
+
 export interface TranslationSuggestion {
   translation: string;
   translationKeys: number;

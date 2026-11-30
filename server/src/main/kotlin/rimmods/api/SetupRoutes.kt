@@ -71,6 +71,7 @@ fun Route.setupRoutes(state: AppState, host: Host = RealHost) {
             localModsDir = path(p.localModsDir),
             libraryFile = path(p.libraryFile)!!,
             port = state.settingsOrNull()?.port ?: Settings.DEFAULT_PORT,
+            adbPath = state.settingsOrNull()?.adbPath,
         )
         Settings.save(settings)
         state.configure(settings)

@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { buildEdits, importGame, type Build, type LibraryResponse } from "./api";
 import { ActivateDialog } from "./ActivateDialog";
+import { SendDialog } from "./SendDialog";
 import { Dialog, useConfirm } from "./Dialog";
 import { ContextMenu } from "./Menu";
 import { freshName } from "./treeData";
@@ -16,6 +17,8 @@ interface Props {
 export function BuildTabs({ builds, current, onEdit, nameOf }: Props) {
   const [activating, setActivating] = useState<string>();
   const closeActivate = useCallback(() => setActivating(undefined), []);
+  const [sending, setSending] = useState<string>();
+  const closeSend = useCallback(() => setSending(undefined), []);
   const [menu, setMenu] = useState<{ x: number; y: number; build: string } | null>(null);
   const [renaming, setRenaming] = useState<string>();
   const closeMenu = useCallback(() => setMenu(null), []);
@@ -111,6 +114,7 @@ export function BuildTabs({ builds, current, onEdit, nameOf }: Props) {
           <li onClick={() => onEdit(buildEdits.duplicate(menu.build))}>Duplicate</li>
           <li onClick={() => remove(menu.build)}>Delete</li>
           <li onClick={() => setActivating(menu.build)}>Activate…</li>
+          <li onClick={() => setSending(menu.build)}>Send to phone…</li>
         </ContextMenu>
       )}
       {missing && (
@@ -131,6 +135,7 @@ export function BuildTabs({ builds, current, onEdit, nameOf }: Props) {
         </Dialog>
       )}
       {activating && <ActivateDialog build={activating} nameOf={nameOf} onClose={closeActivate} />}
+      {sending && <SendDialog build={sending} nameOf={nameOf} onClose={closeSend} />}
     </div>
   );
 }

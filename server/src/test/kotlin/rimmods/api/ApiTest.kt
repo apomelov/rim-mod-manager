@@ -18,6 +18,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
+import org.junit.jupiter.api.condition.EnabledOnOs
+import org.junit.jupiter.api.condition.OS
 import org.junit.jupiter.api.io.TempDir
 import rimmods.Settings
 
@@ -186,6 +188,62 @@ class ApiTest {
         assertEquals(1, imported.translations)
         assertEquals(listOf("gone.mod"), imported.missing)
         assertEquals(before, settings.modsConfigFile.readText())
+    }
+
+    @Test
+    @EnabledOnOs(OS.LINUX, OS.MAC)
+    fun `send to phone - adb path is checked and saved, preview, then push and open RimDroid`() = testApplication {
+        val settings = settings()
+        application { module(settings) }
+        val log = dir.resolve("adb.log")
+        val pushed = dir.resolve("pushed.json")
+        val fakeAdb = dir.resolve("sdk/adb").also { it.parent.createDirectories() }
+        fakeAdb.writeText(
+            """
+            |#!/bin/sh
+            |echo "$*" >> '$log'
+            |case "$*" in
+            |  devices) printf 'List of devices attached\nSER1\tdevice\n' ;;
+            |  *"pm path"*) echo package:/data/app/base.apk ;;
+            |  *push*) cp "$4" '$pushed'; echo '1 file pushed' ;;
+            |  *"am start"*) echo 'Starting: Intent { cmp=com.rimdroid/.PresetImportActivity }' ;;
+            |esac
+            |""".trimMargin(),
+        )
+
+        suspend fun post(path: String, body: String) = client.post(path) {
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }
+
+        val notExec = dir.resolve("plain").also { it.writeText("") }
+        assertEquals(HttpStatusCode.BadRequest, post("/api/phone/adb", """{"path":"$notExec"}""").status)
+        assertFalse("adbPath" in Settings.file(settings.configDir).let { if (it.exists()) it.readText() else "" })
+
+        fakeAdb.toFile().setExecutable(true)
+        val saved = json.decodeFromString<AdbStatus>(post("/api/phone/adb", """{"path":"$fakeAdb"}""").bodyAsText())
+        assertEquals(AdbStatus(fakeAdb.toString(), fakeAdb.toString(), null), saved)
+        assertTrue("adbPath: $fakeAdb" in Settings.file(settings.configDir).readText())
+
+        val devices = json.decodeFromString<DevicesResponse>(client.get("/api/phone/devices").bodyAsText())
+        assertEquals(listOf(rimmods.phone.Device("SER1", "device")), devices.devices)
+
+        post("/api/builds/create", """{"name":"Solo run"}""")
+        post("/api/builds/select", """{"build":"Solo run","mods":["a.mod"],"selected":true}""")
+        val preview = json.decodeFromString<PresetPreview>(client.get("/api/builds/preset?build=Solo%20run").bodyAsText())
+        assertEquals("Solo_run.json", preview.file)
+        assertEquals(2, preview.entries)
+        assertEquals(emptyList(), preview.noWorkshopId) // a.mod is Workshop folder "1"
+
+        val r = post("/api/builds/send", """{"build":"Solo run"}""")
+        assertEquals(HttpStatusCode.OK, r.status, r.bodyAsText())
+        assertEquals(SendResult("Solo run", "Solo_run.json", 2), json.decodeFromString<SendResult>(r.bodyAsText()))
+        val preset = json.decodeFromString<rimmods.export.Preset>(pushed.readText())
+        assertEquals("Solo run", preset.name)
+        assertEquals(listOf("ludeon.rimworld" to "", "a.mod" to "1"), preset.mods.map { it.packageId to it.workshopId })
+        val calls = log.readText().lines()
+        assertTrue(calls.any { it.startsWith("-s SER1 push ") && it.endsWith(" /sdcard/Download/RimDroid/presets/Solo_run.json") }, calls.toString())
+        assertTrue("-s SER1 shell am start -n com.rimdroid/.PresetImportActivity --es file Solo_run.json" in calls, calls.toString())
     }
 
     @Test

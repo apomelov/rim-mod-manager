@@ -31,6 +31,8 @@ data class Settings(
     val localModsDir: Path? = null,
     val libraryFile: Path = configDir.resolve("library.yaml"),
     val port: Int = DEFAULT_PORT,
+    /** The adb executable, for sending builds to RimDroid; null: looked up in PATH (docs/rimdroid.md). */
+    val adbPath: Path? = null,
 ) {
     val modsConfigFile: Path get() = gameConfigDir.resolve("ModsConfig.xml")
     val backupDir: Path get() = configDir.resolve("backups")
@@ -64,6 +66,7 @@ data class Settings(
                 localModsDir = path(dto.localModsDir) ?: gameDir?.resolve("Mods")?.takeIf { it.isDirectory() },
                 libraryFile = path(dto.libraryFile) ?: configDir.resolve("library.yaml"),
                 port = dto.port ?: DEFAULT_PORT,
+                adbPath = path(dto.adbPath),
             )
         }
 
@@ -79,6 +82,7 @@ data class Settings(
                 localModsDir = s.localModsDir?.toString(),
                 libraryFile = s.libraryFile.toString(),
                 port = s.port,
+                adbPath = s.adbPath?.toString(),
             )
             s.configDir.createDirectories()
             val tmp = Files.createTempFile(s.configDir, "settings", ".tmp")
@@ -106,7 +110,7 @@ data class Settings(
             configuration = YamlConfiguration(encodeDefaults = false, singleLineStringStyle = SingleLineStringStyle.PlainExceptAmbiguous),
         )
 
-        private fun expandHome(path: String, home: String) =
+        internal fun expandHome(path: String, home: String = System.getProperty("user.home")) =
             if (path == "~" || path.startsWith("~/") || path.startsWith("~\\")) home + path.removePrefix("~") else path
     }
 }
@@ -119,6 +123,7 @@ private data class SettingsDto(
     val localModsDir: String? = null,
     val libraryFile: String? = null,
     val port: Int? = null,
+    val adbPath: String? = null,
     /** Old name of [workshopDir]. */
     val modsDir: String? = null,
     /** Old: the ModsConfig.xml file itself; its folder is [gameConfigDir]. */

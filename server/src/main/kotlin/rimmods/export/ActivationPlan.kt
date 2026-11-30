@@ -1,6 +1,7 @@
 package rimmods.export
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import rimmods.scan.Dependency
 import rimmods.scan.Mod
 import rimmods.scan.PackageId
@@ -30,6 +31,11 @@ data class ActivationPlan(
     val missingDependencies: List<MissingDependency>,
     /** Mods whose load-order rules form a cycle: blocks activation. */
     val cycle: List<PackageId>,
+    /**
+     * The list for a RimDroid preset (docs/rimdroid.md), never blocked: sorted, or the initial order on a cycle.
+     * Missing dependencies are not in it.
+     */
+    @Transient val presetOrder: List<PackageId> = emptyList(),
 ) {
     val blocked: Boolean get() = missingDependencies.isNotEmpty() || cycle.isNotEmpty()
 
@@ -92,17 +98,14 @@ data class ActivationPlan(
             val missingDeps = missing.values.map { (d, by) -> MissingDependency(d, by) }
             val dlcList = LoadOrder.CORE_AND_DLCS.filter { it in dlcs } + dlcs.filter { it !in LoadOrder.CORE_AND_DLCS }
 
-            var order = emptyList<PackageId>()
-            var cycle = emptyList<PackageId>()
-            if (missingDeps.isEmpty()) {
-                val all = listOf(CORE) + dlcList + set
-                val initial = LoadOrder.initialOrder(all) { onDisk[it]?.about?.name ?: it.value }
-                val rules = { id: PackageId -> onDisk[id]?.let { LoadRules.of(it.about) } ?: LoadOrder.ludeonRules(id) ?: LoadRules.NONE }
-                when (val r = LoadOrder.sort(initial, rules)) {
-                    is LoadOrder.Result.Sorted -> order = r.order
-                    is LoadOrder.Result.Cycle -> cycle = r.mods
-                }
+            val all = listOf(CORE) + dlcList + set
+            val initial = LoadOrder.initialOrder(all) { onDisk[it]?.about?.name ?: it.value }
+            val rules = { id: PackageId -> onDisk[id]?.let { LoadRules.of(it.about) } ?: LoadOrder.ludeonRules(id) ?: LoadRules.NONE }
+            val (sorted, cycle) = when (val r = LoadOrder.sort(initial, rules)) {
+                is LoadOrder.Result.Sorted -> r.order to emptyList()
+                is LoadOrder.Result.Cycle -> initial to r.mods
             }
+            val order = if (missingDeps.isEmpty() && cycle.isEmpty()) sorted else emptyList()
 
             return ActivationPlan(
                 order = order,
@@ -113,6 +116,7 @@ data class ActivationPlan(
                 missingSelected = missingSelected,
                 missingDependencies = missingDeps,
                 cycle = cycle,
+                presetOrder = sorted,
             )
         }
     }

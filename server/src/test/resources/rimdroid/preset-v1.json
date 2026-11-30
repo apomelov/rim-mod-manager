@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "name": "Solo",
+  "mods": [
+    {
+      "packageId": "ludeon.rimworld",
+      "name": "Core",
+      "workshopId": ""
+    },
+    {
+      "packageId": "ludeon.rimworld.royalty",
+      "name": "Royalty",
+      "workshopId": ""
+    },
+    {
+      "packageId": "gone.lib",
+      "name": "Gone Lib",
+      "workshopId": "555"
+    },
+    {
+      "packageId": "a.mod",
+      "name": "Alpha",
+      "workshopId": "100"
+    },
+    {
+      "packageId": "a.mod.ru",
+      "name": "Alpha RU",
+      "workshopId": "777"
+    },
+    {
+      "packageId": "brrainz.harmony",
+      "name": "Harmony",
+      "workshopId": "2009463077"
+    },
+    {
+      "packageId": "local.mod",
+      "name": "Local thing",
+      "workshopId": ""
+    }
+  ]
+}

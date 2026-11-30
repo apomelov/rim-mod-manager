@@ -17,6 +17,7 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.Serializable
 import rimmods.Settings
 import rimmods.library.LibraryEditException
+import rimmods.phone.AdbException
 import rimmods.library.LibraryFileException
 import rimmods.library.LoadedLibrary
 import rimmods.library.LibraryStore
@@ -81,6 +82,9 @@ fun Application.module(state: AppState) {
         exception<LeftoverException> { call, e ->
             call.respond(HttpStatusCode.BadRequest, ErrorResponse(e.message ?: "Cannot delete"))
         }
+        exception<AdbException> { call, e ->
+            call.respond(HttpStatusCode.BadRequest, ErrorResponse(e.message ?: "adb failed"))
+        }
         exception<LibraryEditException> { call, e ->
             call.respond(HttpStatusCode.BadRequest, ErrorResponse(e.message ?: "Edit rejected"))
         }
@@ -103,6 +107,7 @@ fun Application.module(state: AppState) {
         }
         libraryEditRoutes(state)
         activationRoutes(state)
+        phoneRoutes(state)
         translationRoutes(state)
         setupRoutes(state)
         post("/api/leftovers/delete") {

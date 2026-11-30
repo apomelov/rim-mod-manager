@@ -110,6 +110,7 @@ class ActivationPlanTest {
         assertEquals(ids("gone.mod"), p.missingSelected)
         assertFalse(p.blocked)
         assertEquals(listOf(core, id("a.mod")), p.order)
+        assertEquals(p.order, p.presetOrder)
     }
 
     @Test
@@ -124,6 +125,7 @@ class ActivationPlanTest {
         assertEquals("lib name", missing.dependency.displayName)
         assertEquals(ids("a.mod", "b.mod"), missing.requiredBy)
         assertEquals(emptyList(), p.order)
+        assertEquals(listOf(core) + ids("a.mod", "b.mod"), p.presetOrder) // a preset is sent anyway (docs/rimdroid.md)
     }
 
     @Test
@@ -132,6 +134,7 @@ class ActivationPlanTest {
         assertTrue(p.blocked)
         assertEquals(setOf(id("a.mod"), id("b.mod")), p.cycle.toSet())
         assertEquals(emptyList(), p.order)
+        assertEquals(listOf(core) + ids("a.mod", "b.mod"), p.presetOrder) // initial order
     }
 
     private fun game(vararg dlcs: String) = listOf(mod("ludeon.rimworld", "Core")) + dlcs.map { mod(it, it.substringAfterLast('.')) }

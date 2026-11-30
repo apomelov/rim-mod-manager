@@ -32,6 +32,11 @@ class AppState(val configDir: Path, settings: Settings?) {
         snapshot = null
     }
 
+    /** A change that does not affect the scan (e.g. the adb path): the snapshot stays. */
+    fun updateSettings(s: Settings) {
+        settingsOrNull = s
+    }
+
     /** [game]: Core and the DLCs from the game folder; [scan]: the Workshop mods folder. */
     data class Snapshot(val gameVersion: GameVersion, val scan: ScanResult, val game: List<Mod> = emptyList()) {
         val byId: Map<PackageId, Mod> = (game + scan.mods).associateBy { it.packageId }
