@@ -7,7 +7,7 @@ Where the wiki is silent, the rules below come from a survey of the user's libra
 
 - Mods folder: one folder per mod, folder name = Workshop id.
 - `<mod>/About/About.xml` — required; a folder without it is not a mod (skip with a warning). See Errors for leftover folders.
-- `<mod>/About/PublishedFileId.txt` — Workshop id. Optional *(survey: 1 of 189 lacks it)*; fall back to the folder name.
+- `<mod>/About/PublishedFileId.txt` — Workshop id. Optional *(survey: 1 of 189 lacks it)*. The id used: for a mod in the Workshop folder, its folder name; for a local mod, this file if it holds only digits, else none (`docs/rimdroid.md`).
 
 ## Tolerant reading *(survey)*
 

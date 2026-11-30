@@ -31,6 +31,7 @@ Two orthogonal axes: the **tree** answers "what do I have", **builds** answer "w
 | Translation link | Translation mod → the mod(s) it translates | User (marking); auto-suggestions later |
 | Dependency | Mod → mods it requires, from About.xml | Disk scan only |
 | Build | Named set of explicitly selected mods (a tab) | User |
+| Preset | RimDroid's resolved mod list (load order, Workshop IDs); what "send to phone" produces from a build. Never called a build | RimDroid |
 | Sortout | Virtual inbox folder: mods on disk that are not placed in the tree and are not shown under an original | Computed, never stored |
 
 Rule of thumb: anything derivable from disk is recomputed and never stored; only user decisions are persisted.
@@ -42,7 +43,7 @@ Disk is the source of truth about mods; a single user file holds only decisions.
 **From disk (rescanned on every start, never persisted):**
 
 - Two mods folders, both optional: the Steam Workshop content folder and the game's local `Mods` folder (manual installs, GOG copies without Workshop). A packageId found in both: the local copy is used, as the game does, and the duplicate is reported.
-- Per mod: `About/About.xml` (packageId, name, description, author, modDependencies, loadAfter/loadBefore, supported versions) and `About/PublishedFileId.txt` (Workshop id).
+- Per mod: `About/About.xml` (packageId, name, description, author, modDependencies, loadAfter/loadBefore, supported versions) and the Workshop id (Workshop mods: the folder name; local mods: `About/PublishedFileId.txt` if it holds only digits).
 - Scanning a few hundred mods is fast enough that no cache is needed.
 
 **User file (persisted):**
@@ -101,7 +102,7 @@ Why manual first: the mark must be correct and always reconfigurable; automation
 
 Builds are tabs over the same tree; switching a tab changes the checkboxes, nothing else: folders' expanded state belongs to the library, not to a build, and the tree keeps its scroll position.
 
-- **Tabs** sit above the tree, like browser tabs; the last ones create a new build: "+" an empty one, "⤓" one from the game's current mod list. A tab's context menu: rename, duplicate, delete (with confirmation), activate (with confirmation: the selected mods, their required dependencies and the available translations will be written directly to the game's mod list). The current tab is stored in the library file.
+- **Tabs** sit above the tree, like browser tabs; the last ones create a new build: "+" an empty one, "⤓" one from the game's current mod list. A tab's context menu: rename, duplicate, delete (with confirmation), activate (with confirmation: the selected mods, their required dependencies and the available translations will be written directly to the game's mod list), send to phone (see below). The current tab is stored in the library file.
 - **Checkboxes** are hidden while there are no builds. Sortout has no folder checkbox (one click must not select every unsorted mod); the mods inside it do. Translation rows have none: translations are added at activation.
 
 - **Content:** a build stores only explicitly selected mods. Dependencies, translations and libraries are added at activation, never stored.
@@ -117,6 +118,7 @@ Builds are tabs over the same tree; switching a tab changes the checkboxes, noth
   - Close match → show the diff ("+2, −1") and offer to update that build or save as new.
   - No match → offer a new build.
 - On startup, show which build is currently in the game and whether it was changed from inside RimWorld.
+- **Send to phone:** a build goes to RimDroid (RimWorld on Android) as a *preset*, RimDroid's resolved mod list in load order with Workshop IDs, over `adb`; the phone downloads what it lacks. Same pipeline as activation, but nothing blocks: RimDroid downloads and sorts on its side. Spec and contract: `docs/rimdroid.md`.
 - **Sharing for multiplayer:** export/import a build as a file; on import, show which mods are missing locally.
 
 ## Sync rules on startup
@@ -180,6 +182,10 @@ The MVP is tree + checkboxes + builds + export; everything else waits until it h
 - Library tree with drag and drop, derived tri-state folder checkboxes, show hidden.
 - Build tabs: create, duplicate, rename, activate.
 - Export pipeline with backup and the game's basic sort.
+
+**Next (after MVP):**
+
+- Send a build to RimDroid (`docs/rimdroid.md`).
 
 **Later:**
 
