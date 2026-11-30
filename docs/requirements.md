@@ -101,13 +101,14 @@ Why manual first: the mark must be correct and always reconfigurable; automation
 
 Builds are tabs over the same tree; switching a tab changes the checkboxes, nothing else: folders' expanded state belongs to the library, not to a build, and the tree keeps its scroll position.
 
-- **Tabs** sit above the tree, like browser tabs; the last one, "+", creates a new build. A tab's context menu: rename, duplicate, delete (with confirmation), activate (with confirmation: the selected mods, their required dependencies and the available translations will be written directly to the game's mod list). The current tab is stored in the library file.
+- **Tabs** sit above the tree, like browser tabs; the last ones create a new build: "+" an empty one, "⤓" one from the game's current mod list. A tab's context menu: rename, duplicate, delete (with confirmation), activate (with confirmation: the selected mods, their required dependencies and the available translations will be written directly to the game's mod list). The current tab is stored in the library file.
 - **Checkboxes** are hidden while there are no builds. Sortout has no folder checkbox (one click must not select every unsorted mod); the mods inside it do. Translation rows have none: translations are added at activation.
 
 - **Content:** a build stores only explicitly selected mods. Dependencies, translations and libraries are added at activation, never stored.
 - **Folder state is not stored.** A new mod placed into a folder does not auto-join any build.
 - **New mod into a fully checked folder:** nothing happens; the mod is not selected and the folder simply becomes partly checked. No "add to builds?" prompt: the folder checkbox is purely derived, and a prompt on every move would get in the way while sorting.
-- **Tab actions:** create, duplicate, rename, delete, activate.
+- **Tab actions:** create, create from the game, duplicate, rename, delete, activate.
+- **Create from the game** reads `ModsConfig.xml` (never writes it) and selects every active mod on disk, dependencies included, in the game's order. Left out: Core (always written) and marked translations (no checkbox; added at activation, so one whose original is not active is dropped). Mods not on disk are left out and listed after the import. Why keep dependencies: content mods pull each other in, and the user knows the list by its size; a minimal set that activation expands again looks like half the mods were lost.
 - **Edits save immediately**; duplicate and the activation backup make experiments safe.
 - **Activate** writes the build to the game's mod list (see Export pipeline).
 - **Reverse detection** (reading the current game mod list) never creates lists by default:
