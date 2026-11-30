@@ -121,6 +121,26 @@ export const libraryEdits = {
   unmarkTranslation: (translation: string) => edit("unmark-translation", { translation }),
 };
 
+export interface ImportGameResponse {
+  library: LibraryResponse;
+  imported: number;
+  /** Marked translations left out: they are added at activation. */
+  translations: number;
+  /** Active in the game but not on disk: left out. */
+  missing: string[];
+}
+
+/** Creates a build from the game's current mod list (ModsConfig.xml is only read). */
+export async function importGame(name: string): Promise<ImportGameResponse> {
+  const res = await fetch("/api/builds/import-game", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name }),
+  });
+  if (!res.ok) throw await errorOf(res, "/api/builds/import-game");
+  return res.json();
+}
+
 export const buildEdits = {
   create: (name: string) => post("/api/builds/create", { name }),
   rename: (name: string, newName: string) => post("/api/builds/rename", { name, newName }),

@@ -11,9 +11,11 @@ import kotlinx.serialization.Serializable
 import rimmods.Settings
 import rimmods.library.BuildEdits
 import rimmods.library.FolderPath
+import rimmods.library.GameImport
 import rimmods.library.Library
 import rimmods.library.LibraryEdits
 import rimmods.library.LibraryStore
+import rimmods.scan.ModsConfigReader
 import rimmods.scan.PackageId
 
 /** Folder paths are `QoL/base`; the root is "". Mod ids are packageIds. */
@@ -49,6 +51,9 @@ data class RenameBuildRequest(val name: String, val newName: String)
 
 @Serializable
 data class SelectModsRequest(val build: String, val mods: List<String>, val selected: Boolean)
+
+@Serializable
+data class ImportGameResponse(val library: LibraryResponse, val imported: Int, val translations: Int, val missing: List<String>)
 
 private val editLock = Mutex()
 
@@ -103,6 +108,26 @@ fun Route.libraryEditRoutes(state: AppState) {
     post("/api/builds/create") {
         val r = call.receive<BuildRequest>()
         call.edit { BuildEdits.create(it, r.name) }
+    }
+    /** A new build from the game's current ModsConfig.xml (read only); rescans so "on disk" is current. */
+    post("/api/builds/import-game") {
+        val r = call.receive<BuildRequest>()
+        val snapshot = state.rescan()
+        val active = ModsConfigReader.read(state.settings().modsConfigFile).activeMods
+        val response = editLock.withLock {
+            val file = state.settings().libraryFile
+            val loaded = LibraryStore.load(file)
+            val import = GameImport.of(active, snapshot.byId.keys, loaded.library.translations)
+            val changed = BuildEdits.create(loaded.library, r.name, import.mods)
+            LibraryStore.save(file, changed)
+            ImportGameResponse(
+                library = libraryResponse(state, loaded.copy(library = changed)),
+                imported = import.mods.size,
+                translations = import.translations.size,
+                missing = import.missing.map { it.value },
+            )
+        }
+        call.respond(response)
     }
     post("/api/builds/rename") {
         val r = call.receive<RenameBuildRequest>()

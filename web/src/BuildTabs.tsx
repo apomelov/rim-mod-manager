@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
-import { buildEdits, type Build, type LibraryResponse } from "./api";
+import { buildEdits, importGame, type Build, type LibraryResponse } from "./api";
 import { ActivateDialog } from "./ActivateDialog";
-import { useConfirm } from "./Dialog";
+import { Dialog, useConfirm } from "./Dialog";
 import { ContextMenu } from "./Menu";
 import { freshName } from "./treeData";
 
@@ -20,10 +20,30 @@ export function BuildTabs({ builds, current, onEdit, nameOf }: Props) {
   const [renaming, setRenaming] = useState<string>();
   const closeMenu = useCallback(() => setMenu(null), []);
   const confirm = useConfirm();
+  const [missing, setMissing] = useState<{ build: string; mods: string[] }>();
+  const closeMissing = useCallback(() => {
+    setRenaming(missing?.build);
+    setMissing(undefined);
+  }, [missing]);
 
   async function create() {
     const name = freshName(builds.map((b) => b.name), "New build");
     if (await onEdit(buildEdits.create(name))) setRenaming(name);
+  }
+
+  /** A new build with every mod active in the game; mods not on disk are listed, then the name is up for editing. */
+  async function fromGame() {
+    const name = freshName(builds.map((b) => b.name), "From game");
+    let notOnDisk: string[] = [];
+    const ok = await onEdit(
+      importGame(name).then((r) => {
+        notOnDisk = r.missing;
+        return r.library;
+      }),
+    );
+    if (!ok) return;
+    if (notOnDisk.length > 0) setMissing({ build: name, mods: notOnDisk });
+    else setRenaming(name);
   }
 
   async function rename(name: string, newName: string) {
@@ -82,6 +102,9 @@ export function BuildTabs({ builds, current, onEdit, nameOf }: Props) {
       <div className="tab add" role="tab" title="New build" onClick={create}>
         +
       </div>
+      <div className="tab add" role="tab" title="New build from the mods active in the game" onClick={fromGame}>
+        ⤓
+      </div>
       {menu && (
         <ContextMenu x={menu.x} y={menu.y} onClose={closeMenu}>
           <li onClick={() => setRenaming(menu.build)}>Rename</li>
@@ -89,6 +112,23 @@ export function BuildTabs({ builds, current, onEdit, nameOf }: Props) {
           <li onClick={() => remove(menu.build)}>Delete</li>
           <li onClick={() => setActivating(menu.build)}>Activate…</li>
         </ContextMenu>
+      )}
+      {missing && (
+        <Dialog title="Not on disk" onClose={closeMissing}>
+          <p>
+            These mods are active in the game but not found on disk, so “{missing.build}” does not include them:
+          </p>
+          <ul>
+            {missing.mods.map((m) => (
+              <li key={m}>{m}</li>
+            ))}
+          </ul>
+          <div className="buttons">
+            <button className="primary" autoFocus onClick={closeMissing}>
+              OK
+            </button>
+          </div>
+        </Dialog>
       )}
       {activating && <ActivateDialog build={activating} nameOf={nameOf} onClose={closeActivate} />}
     </div>

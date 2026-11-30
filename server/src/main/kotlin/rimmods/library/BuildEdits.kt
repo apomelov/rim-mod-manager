@@ -14,10 +14,10 @@ object BuildEdits {
         return library.copy(currentBuild = name)
     }
 
-    /** Adds an empty build at the end and opens it. */
-    fun create(library: Library, name: String): Library {
+    /** Adds a build (empty unless [mods] are given) at the end and opens it. */
+    fun create(library: Library, name: String, mods: List<PackageId> = emptyList()): Library {
         val clean = freeName(library, name)
-        return library.copy(builds = library.builds + Build(clean), currentBuild = clean)
+        return library.copy(builds = library.builds + Build(clean, mods.distinct()), currentBuild = clean)
     }
 
     fun rename(library: Library, name: String, newName: String): Library {

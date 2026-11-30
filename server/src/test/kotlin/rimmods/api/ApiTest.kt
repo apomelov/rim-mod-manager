@@ -162,6 +162,33 @@ class ApiTest {
     }
 
     @Test
+    fun `a build from the game's mod list, translations left out, missing mods reported`() = testApplication {
+        val settings = settings()
+        settings.modsConfigFile.writeText(
+            "<ModsConfigData><version>1.6.1 rev1</version><activeMods>" +
+                "<li>ludeon.rimworld</li><li>a.mod</li><li>a.mod.ru</li><li>gone.mod</li>" +
+                "</activeMods></ModsConfigData>",
+        )
+        val before = settings.modsConfigFile.readText()
+        application { module(settings) }
+
+        suspend fun post(path: String, body: String) = client.post(path) {
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }
+
+        post("/api/library/mark-translation", """{"translation":"a.mod.ru","originals":["a.mod"]}""")
+        val r = post("/api/builds/import-game", """{"name":"From game"}""")
+        assertEquals(HttpStatusCode.OK, r.status, r.bodyAsText())
+        val imported = json.decodeFromString<ImportGameResponse>(r.bodyAsText())
+        assertEquals(listOf(BuildView("From game", listOf("a.mod"))), imported.library.builds)
+        assertEquals("From game", imported.library.currentBuild)
+        assertEquals(1, imported.translations)
+        assertEquals(listOf("gone.mod"), imported.missing)
+        assertEquals(before, settings.modsConfigFile.readText())
+    }
+
+    @Test
     fun `a blocked build is not written`() = testApplication {
         val settings = settings()
         settings.workshopDir!!.resolve("3").resolve("About").createDirectories().resolve("About.xml")
