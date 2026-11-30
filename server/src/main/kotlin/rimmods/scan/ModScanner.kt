@@ -17,8 +17,9 @@ class ModScanner(private val gameVersion: GameVersion) {
     /**
      * Scans mods folders in priority order: for a packageId found in several, the first folder's copy is kept
      * (the local Mods folder before Workshop, as in the game). A missing folder is a problem, not a failure.
+     * [workshopDir]: which of them is the Workshop folder, where a mod's folder name is its Workshop id.
      */
-    fun scan(modsDirs: List<Path>): ScanResult {
+    fun scan(modsDirs: List<Path>, workshopDir: Path? = null): ScanResult {
         val mods = mutableListOf<Mod>()
         val problems = mutableListOf<ScanProblem>()
         val folders = modsDirs.flatMap { dir ->
@@ -42,7 +43,7 @@ class ModScanner(private val gameVersion: GameVersion) {
             }
             try {
                 val info = about.inputStream().buffered().use { AboutXmlParser.parse(it, gameVersion) }
-                mods += Mod(info, workshopId(folder), folder.toString())
+                mods += Mod(info, workshopId(folder, inWorkshop = folder.parent == workshopDir), folder.toString())
             } catch (e: AboutXmlException) {
                 problems += ScanProblem(folder.toString(), e.message ?: "Cannot read About.xml")
             }
@@ -69,9 +70,13 @@ class ModScanner(private val gameVersion: GameVersion) {
         return ScanResult(withImages, problems)
     }
 
-    private fun workshopId(folder: Path): String? {
+    /** Workshop mod: the folder name; local mod: `PublishedFileId.txt` if it holds only digits (docs/rimdroid.md). */
+    private fun workshopId(folder: Path, inWorkshop: Boolean): String? {
+        if (inWorkshop && folder.name.isWorkshopId()) return folder.name
         val file = folder.resolve("About").resolve("PublishedFileId.txt")
-        val fromFile = if (Files.isRegularFile(file)) file.readText().trim().removePrefix("﻿").takeIf { it.isNotEmpty() } else null
-        return fromFile ?: folder.name.takeIf { name -> name.all { it.isDigit() } }
+        if (!Files.isRegularFile(file)) return null
+        return file.readText().removePrefix("\uFEFF").trim().takeIf { it.isWorkshopId() }
     }
+
+    private fun String.isWorkshopId() = isNotEmpty() && all { it in '0'..'9' }
 }

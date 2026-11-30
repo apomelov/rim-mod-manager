@@ -31,12 +31,21 @@ class ModScannerTest {
     }
 
     @Test
-    fun `workshop id comes from PublishedFileId, else from a numeric folder name`() {
-        mod("111", "a.one", " 999\n")
+    fun `a Workshop mod's id is its folder name`() {
+        mod("111", "a.one", "999")
         mod("222", "a.two")
-        mod("local", "a.three")
+        val ids = scanner.scan(listOf(dir), workshopDir = dir).mods.associate { it.packageId.value to it.workshopId }
+        assertEquals(mapOf("a.one" to "111", "a.two" to "222"), ids)
+    }
+
+    @Test
+    fun `a local mod's id is PublishedFileId if it holds only digits`() {
+        mod("a", "a.one", "\uFEFF 999\n")
+        mod("b", "a.two", "junk 123")
+        mod("c", "a.three")
+        mod("333", "a.four")
         val ids = scanner.scan(dir).mods.associate { it.packageId.value to it.workshopId }
-        assertEquals(mapOf("a.one" to "999", "a.two" to "222", "a.three" to null), ids)
+        assertEquals(mapOf("a.one" to "999", "a.two" to null, "a.three" to null, "a.four" to null), ids)
     }
 
     @Test

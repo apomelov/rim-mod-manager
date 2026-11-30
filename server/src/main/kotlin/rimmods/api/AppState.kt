@@ -46,7 +46,7 @@ class AppState(val configDir: Path, settings: Settings?) {
     fun rescan(): Snapshot {
         val settings = settings()
         val config = ModsConfigReader.read(settings.modsConfigFile)
-        val scan = ModScanner(config.gameVersion).scan(settings.modsDirs)
+        val scan = ModScanner(config.gameVersion).scan(settings.modsDirs, settings.workshopDir)
         val game = GameScanner.scan(settings.gameDir, config.gameVersion)
         return Snapshot(config.gameVersion, scan, game).also { snapshot = it }
     }
