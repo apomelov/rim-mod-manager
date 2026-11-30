@@ -52,7 +52,7 @@ write `ModsConfig.xml`):
 
 No backup: nothing on the PC changes, and RimDroid keeps the old preset until the user confirms.
 
-**Nothing blocks sending** (unlike activation). RimDroid downloads missing mods ("Apply, install
+**Nothing in the build blocks sending** (unlike activation; only a missing `adb` does, see Transport). RimDroid downloads missing mods ("Apply, install
 missing") and sorts the list itself, so the app sends what it has and lists the rest as warnings:
 
 ## Warnings
@@ -62,7 +62,8 @@ Shown in the summary dialog; none of them blocks sending.
 | Case | In the preset | Why |
 |---|---|---|
 | Selected mod not on the PC | Left out | As in activation: no Workshop ID, no name, nothing to send. |
-| Dependency not on the PC | Left out | RimDroid resolves dependencies of the mods it installs. |
+| Dependency not on the PC, Workshop ID known (`steamWorkshopUrl` in the requiring mod's About.xml) | Sent: `name` from `displayName` (else the packageId), placed right before the first mod that requires it | RimDroid downloads whatever has a Workshop ID; a mod absent from the preset is never downloaded, so everything with a known ID goes in. |
+| Dependency not on the PC, no Workshop ID | Left out | Nothing to download it by. |
 | Load-order cycle | Sent in the initial order (before sorting) | RimDroid sorts on its side. |
 | Mod without a Workshop ID (`""`, e.g. a local mod) | Sent | The phone cannot download it: listed as "copy to the phone by hand". Core and DLCs are not listed. |
 
@@ -103,21 +104,26 @@ One JSON object, UTF-8, no BOM:
 
 Over `adb`, USB debugging on (the phone's developer options). No root, no debuggable RimDroid build.
 
-1. Find the device:
-   - `adb` from the new setting `adbPath` in `settings.yaml`, else from `PATH`;
+1. Find `adb` (before anything else, before the summary dialog):
+   - `adbPath` in `settings.yaml` if set, else `adb` in `PATH`. It must be an executable file.
+   - Not found (setting empty and nothing in `PATH`, or the set path is not an executable file) →
+     sending is not possible: the dialog says so and asks for the path (a field, checked and saved
+     to `adbPath`); the rest of the app works without it. No auto-detection: the Android SDK lives
+     wherever its owner put it (e.g. `~/Android/Sdk/platform-tools/adb`).
+2. Find the device:
    - `adb devices`: none → error; `unauthorized` → "allow USB debugging on the phone"; several → the
      user picks one (pass `-s <serial>` to every later call);
    - `adb -s <serial> shell pm path com.rimdroid`: empty → "RimDroid is not installed".
-2. Write the preset to a temp file and push it:
+3. Write the preset to a temp file and push it:
    `adb -s <serial> push <tmp> /sdcard/Download/RimDroid/presets/<file>.json`
    - `<file>`: the build name with every character outside `[A-Za-z0-9._-]` replaced by `_`; the
      real name travels inside the JSON.
-   - The sanitising is also what makes step 3 safe: `adb shell` joins its arguments into one shell
+   - The sanitising is also what makes step 4 safe: `adb shell` joins its arguments into one shell
      command line on the device. Never pass anything unsanitised to `adb shell`.
    - Different names may map to one file (a Cyrillic name becomes all `_`). Harmless: the file is
      overwritten and RimDroid reads it when its import screen opens, right after the push.
    - The app owns this folder: it overwrites its own file each time; RimDroid only reads it.
-3. Open RimDroid's import screen:
+4. Open RimDroid's import screen:
    `adb -s <serial> shell am start -n com.rimdroid/.PresetImportActivity --es file <file>.json`
    - `file` is a bare file name inside `presets/`; RimDroid rejects paths.
    - The phone must be unlocked for the dialog to show; say so in the "sent" message.
@@ -130,7 +136,7 @@ it the import screen says so.
 
 | Key | What | Default |
 |---|---|---|
-| `adbPath` | The `adb` executable. | empty: look it up in `PATH` |
+| `adbPath` | The `adb` executable. Set from the send dialog when `adb` is not found. | empty: look it up in `PATH` |
 
 ## Tests
 
@@ -141,6 +147,10 @@ it the import screen says so.
   list; activation of the same build still blocks.
 - File name sanitising.
 - Transport: the exact `adb` command lines through a fake runner; each error case above.
+- `adb` lookup: setting set and executable; set but missing or not executable (no fallback to `PATH`);
+  empty with and without `adb` in `PATH`.
+- Preset with a missing dependency: with a Workshop ID (entry before its first requirer), without one
+  (left out, warned).
 - Manual (user): send a build to a real phone, confirm, apply with "install missing".
 
 ## Out of scope
@@ -153,8 +163,6 @@ it the import screen says so.
 - A game version in the preset. RimDroid's instance may run another version than the PC; the
   per-mod "not for 1.x" marks on the phone are enough for version 1. A field is added in a later
   contract version if the versions drift apart in practice.
-- Sending dependencies the PC lacks (with the ID from `steamWorkshopUrl`): RimDroid resolves
-  dependencies itself.
 
 ## Open questions
 

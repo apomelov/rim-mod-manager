@@ -12,7 +12,7 @@ Where the game, its config and the mods live on Linux, Windows and macOS, and ho
 | `localModsDir` | The game's local mods folder. Default `<gameDir>/Mods`. | no |
 | `libraryFile` | `library.yaml`. Default: next to `settings.yaml`. | yes |
 | `port` | Default 8765. | — |
-| `adbPath` | The `adb` executable, for sending builds to RimDroid (`docs/rimdroid.md`). Empty: looked up in `PATH`. Not detected, not checked on the welcome page. | no |
+| `adbPath` | The `adb` executable, for sending builds to RimDroid (`docs/rimdroid.md`). Empty: looked up in `PATH`. Not detected and not on the welcome page: the send dialog asks for it when `adb` is not found, and only sending needs it. | no |
 
 Old keys are still read: `modsDir` → `workshopDir`, `modsConfigFile` → its folder as `gameConfigDir`.
 

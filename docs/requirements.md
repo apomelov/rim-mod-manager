@@ -118,7 +118,7 @@ Builds are tabs over the same tree; switching a tab changes the checkboxes, noth
   - Close match → show the diff ("+2, −1") and offer to update that build or save as new.
   - No match → offer a new build.
 - On startup, show which build is currently in the game and whether it was changed from inside RimWorld.
-- **Send to phone:** a build goes to RimDroid (RimWorld on Android) as a *preset*, RimDroid's resolved mod list in load order with Workshop IDs, over `adb`; the phone downloads what it lacks. Same pipeline as activation, but nothing blocks: RimDroid downloads and sorts on its side. Spec and contract: `docs/rimdroid.md`.
+- **Send to phone:** a build goes to RimDroid (RimWorld on Android) as a *preset*, RimDroid's resolved mod list in load order with Workshop IDs, over `adb`; the phone downloads what it lacks. Same pipeline as activation, but nothing in the build blocks it: RimDroid downloads and sorts on its side; every mod with a known Workshop ID goes in, including dependencies missing on the PC. Needs `adb` (in `PATH` or the `adbPath` setting); without it the rest of the app works and sending asks for the path. Spec and contract: `docs/rimdroid.md`.
 - **Sharing for multiplayer:** export/import a build as a file; on import, show which mods are missing locally.
 
 ## Sync rules on startup
