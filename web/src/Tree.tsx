@@ -169,7 +169,12 @@ function Row({ node, style, dragHandle }: NodeRendererProps<TreeNode>) {
       style={style}
       className={classes}
       onClick={onClick}
-      onContextMenu={(e) => ctx.openMenu(e, d)}
+      onContextMenu={(e) => {
+        // The row spans the whole width (a wide drop target), but right of its content it reads as empty space:
+        // a right-click there gets the empty-area menu (New folder at the top level).
+        const content = e.currentTarget.lastElementChild;
+        ctx.openMenu(e, content && e.clientX > content.getBoundingClientRect().right ? null : d);
+      }}
       onMouseDown={(e) => {
         // Select on press, not on click, so the row being dragged is the selected one (and shown in the details).
         // A row already in a multi-selection keeps it, so the whole selection can be dragged.
