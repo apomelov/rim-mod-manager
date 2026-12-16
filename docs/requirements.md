@@ -14,7 +14,7 @@ Goals:
 
 - **Translations follow their mod.** Picking a mod silently brings its translation(s) from the collection.
 - **A readable library.** One user-controlled hierarchy (folders) instead of tags or graphs; derived relations stay out of sight.
-- **Builds as first-class objects.** Named mod sets that can be switched, duplicated and activated in one click.
+- **Builds as first-class objects.** Named mod sets that can be switched, duplicated and applied to the game in one click.
 - **Clean hand-off to the game.** Export writes a mod list the game can start with: sorted by the game's own rules (dependencies, load before/after), so no extra start-up to fix the order.
 
 Principle: where the game has a defined behaviour (how it finds a mod's icon, treats packageIds, resolves versions), the app mirrors it.
@@ -102,23 +102,24 @@ Why manual first: the mark must be correct and always reconfigurable; automation
 
 Builds are tabs over the same tree; switching a tab changes the checkboxes, nothing else: folders' expanded state belongs to the library, not to a build, and the tree keeps its scroll position.
 
-- **Tabs** sit above the tree, like browser tabs; the last ones create a new build: "+" an empty one, "⤓" one from the game's current mod list. A tab's context menu: rename, duplicate, delete (with confirmation), activate (with confirmation: the selected mods, their required dependencies and the available translations will be written directly to the game's mod list), send to phone (see below). The current tab is stored in the library file.
-- **Checkboxes** are hidden while there are no builds. Sortout has no folder checkbox (one click must not select every unsorted mod); the mods inside it do. Translation rows have none: translations are added at activation.
+- **Tabs** sit above the tree, like browser tabs; the last ones create a new build: "+" an empty one, "⤓" one from the game's current mod list. A tab's context menu: rename, duplicate, delete (with confirmation), apply (see Apply button below), send to phone (see below). The current tab is stored in the library file.
+- **Apply button:** a large floating button over the tree, bottom right of the viewport, with an icon (a wide arrow pointing at a gamepad) and the text "Apply". It applies the current tab's build, with the same confirmation as the menu item: the selected mods, their required dependencies and the available translations will be written directly to the game's mod list. Shown whenever there is a build and always enabled: the app does not know whether the build is still in the game, since the mod list can be changed elsewhere (see Reverse detection). The tree leaves room below its last row so the button never covers it. Why: in a web app a context menu is not discoverable, and users did not find activation there. Why "Apply" and not "Activate": "active" was ambiguous (the open tab or the build in the game), and the icon says where the build goes.
+- **Checkboxes** are hidden while there are no builds. Sortout has no folder checkbox (one click must not select every unsorted mod); the mods inside it do. Translation rows have none: translations are added when a build is applied.
 
-- **Content:** a build stores only explicitly selected mods. Dependencies, translations and libraries are added at activation, never stored.
+- **Content:** a build stores only explicitly selected mods. Dependencies, translations and libraries are added when a build is applied, never stored.
 - **Folder state is not stored.** A new mod placed into a folder does not auto-join any build.
 - **New mod into a fully checked folder:** nothing happens; the mod is not selected and the folder simply becomes partly checked. No "add to builds?" prompt: the folder checkbox is purely derived, and a prompt on every move would get in the way while sorting.
-- **Tab actions:** create, create from the game, duplicate, rename, delete, activate.
-- **Create from the game** reads `ModsConfig.xml` (never writes it) and selects every active mod on disk, dependencies included, in the game's order. Left out: Core (always written) and marked translations (no checkbox; added at activation, so one whose original is not active is dropped). Mods not on disk are left out and listed after the import. Why keep dependencies: content mods pull each other in, and the user knows the list by its size; a minimal set that activation expands again looks like half the mods were lost.
-- **Edits save immediately**; duplicate and the activation backup make experiments safe.
-- **Activate** writes the build to the game's mod list (see Export pipeline).
+- **Tab actions:** create, create from the game, duplicate, rename, delete, apply.
+- **Create from the game** reads `ModsConfig.xml` (never writes it) and selects every active mod on disk, dependencies included, in the game's order. Left out: Core (always written) and marked translations (no checkbox; added when a build is applied, so one whose original is not active is dropped). Mods not on disk are left out and listed after the import. Why keep dependencies: content mods pull each other in, and the user knows the list by its size; a minimal set that applying expands again looks like half the mods were lost.
+- **Edits save immediately**; duplicate and the backup made on apply make experiments safe.
+- **Apply** writes the build to the game's mod list (see Export pipeline).
 - **Reverse detection** (reading the current game mod list) never creates lists by default:
   - Strip dependencies, translations and libraries from `ModsConfig.xml`, then compare with existing builds.
   - Exact match → highlight that tab as active.
   - Close match → show the diff ("+2, −1") and offer to update that build or save as new.
   - No match → offer a new build.
 - On startup, show which build is currently in the game and whether it was changed from inside RimWorld.
-- **Send to phone:** a build goes to RimDroid (RimWorld on Android) as a *preset*, RimDroid's resolved mod list in load order with Workshop IDs, over `adb`; the phone downloads what it lacks. Same pipeline as activation, but nothing in the build blocks it: RimDroid downloads and sorts on its side; every mod with a known Workshop ID goes in, including dependencies missing on the PC. Needs `adb` (in `PATH` or the `adbPath` setting); without it the rest of the app works and sending asks for the path. Spec and contract: `docs/rimdroid.md`.
+- **Send to phone:** a build goes to RimDroid (RimWorld on Android) as a *preset*, RimDroid's resolved mod list in load order with Workshop IDs, over `adb`; the phone downloads what it lacks. Same pipeline as applying, but nothing in the build blocks it: RimDroid downloads and sorts on its side; every mod with a known Workshop ID goes in, including dependencies missing on the PC. Needs `adb` (in `PATH` or the `adbPath` setting); without it the rest of the app works and sending asks for the path. Spec and contract: `docs/rimdroid.md`.
 - **Sharing for multiplayer:** export/import a build as a file; on import, show which mods are missing locally.
 
 ## Sync rules on startup
@@ -129,7 +130,7 @@ On every start the disk scan is reconciled with the user file; nothing the user 
 |---|---|
 | Mod on disk, not in tree | Shows up in Sortout (or under its original, if marked as a translation); nothing is written |
 | Mod in tree, not on disk | Keep its place, show greyed out as missing |
-| Missing mod selected in a build | Keep it; warn at activation |
+| Missing mod selected in a build | Keep it; warn when applied |
 | Mod updated on disk | Nothing; metadata is reread anyway |
 | New translation appears | Lands in Sortout like any new mod until marked |
 | Folder without About.xml (e.g. only `.dds` textures left after unsubscribing) | Reported as leftovers; a textures-only folder can be deleted from the UI after a confirmation (see `docs/about-xml.md`, Errors) |
@@ -138,17 +139,17 @@ A separate "Remove missing" action cleans up missing mods deliberately; mods are
 
 ## Export pipeline
 
-Activate turns a build into the game's mod list in a straight run, sorted so that the game starts with it as is.
+Apply turns a build into the game's mod list in a straight run, sorted so that the game starts with it as is.
 
 1. Collect the explicitly selected mods of the build.
 2. Add transitive dependencies (from About.xml).
 3. Add translations of every mod in the set.
-4. Check for problems: missing mods, missing dependencies. A missing dependency **blocks activation** and is listed: the game would not run with that list anyway, and the fix (subscribing and adding the mod) happens through this app. A missing *selected* mod only produces a warning: the rest of the list still runs.
+4. Check for problems: missing mods, missing dependencies. A missing dependency **blocks applying** and is listed: the game would not run with that list anyway, and the fix (subscribing and adding the mod) happens through this app. A missing *selected* mod only produces a warning: the rest of the list still runs.
 5. Back up the current `ModsConfig.xml` into `~/.config/rimmodmanager/backups/` (timestamped; kept out of the game's folder; never pruned automatically).
 6. Sort the list the way the game's own "Auto-sort mods" does: see `docs/sort.md`.
 7. Write the new mod list directly to `ModsConfig.xml` (the file the game reads).
 
-Why sort at all: not every user runs RimSort, and an unsorted list means starting the game, fixing the order in its mod manager and restarting, which takes minutes for a large build. Community rule databases (RimSort's) are not reimplemented: they change and are maintained by others; launching RimSort after activation may come later as an option.
+Why sort at all: not every user runs RimSort, and an unsorted list means starting the game, fixing the order in its mod manager and restarting, which takes minutes for a large build. Community rule databases (RimSort's) are not reimplemented: they change and are maintained by others; launching RimSort after applying may come later as an option.
 
 ## Core and DLCs
 
@@ -157,7 +158,7 @@ Core and the DLCs (`ludeon.rimworld`, `ludeon.rimworld.royalty`, `ludeon.rimworl
 - They are shown at the top of the tree, before the folders, in release order. They cannot be moved or placed in folders.
 - **Core** has a checkbox that is always on and cannot be changed: Core is always written to the mod list.
 - **A DLC** is content in its own right: its checkbox selects it in the build like an ordinary mod.
-- A DLC some mod in the set requires is added at activation even if not selected, like any dependency; the activation dialog lists it.
+- A DLC some mod in the set requires is added on apply even if not selected, like any dependency; the apply dialog lists it.
 
 ## Platform and stack
 
@@ -180,7 +181,7 @@ The MVP is tree + checkboxes + builds + export; everything else waits until it h
 - Disk scan and sync rules.
 - Marking translations by hand; auto-inclusion at export.
 - Library tree with drag and drop, derived tri-state folder checkboxes, show hidden.
-- Build tabs: create, duplicate, rename, activate.
+- Build tabs: create, duplicate, rename, apply.
 - Export pipeline with backup and the game's basic sort.
 
 **Next (after MVP):**

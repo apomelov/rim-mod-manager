@@ -30,7 +30,7 @@ Stack: Kotlin + Ktor backend, React + TypeScript (Vite) frontend, one Gradle pro
 ## Permissions
 
 - Without asking: read/write project files, run tests and builds, create helper scripts.
-- Writing the real `ModsConfig.xml` (through the app's activation, with its backup) is allowed: a broken mod list is recoverable, since every save stores its own list and the game offers to load it.
+- Writing the real `ModsConfig.xml` (through the app's Apply, with its backup) is allowed: a broken mod list is recoverable, since every save stores its own list and the game offers to load it.
 - Only with explicit consent: anything else touching the real game — files in RimWorld or Workshop folders, launching RimSort. During development work on copies.
 - New dependencies or stack changes: discuss first.
 
@@ -39,7 +39,7 @@ Stack: Kotlin + Ktor backend, React + TypeScript (Vite) frontend, one Gradle pro
 No standing team. A previous project used separate implementer / blind-tester / reviewer agents, and the token cost far outweighed the benefit at this scale. Claude does the work directly and spawns an agent only when a task is:
 
 - **bulk and independent**, e.g. the one-off classification of a few hundred mod descriptions (2–4 parallel agents, each returning only a mapping table);
-- **needs fresh eyes**, e.g. an independent review of the code that writes game files, before the first real activation (via `/code-review`, on the user's command);
+- **needs fresh eyes**, e.g. an independent review of the code that writes game files, before the first real apply (via `/code-review`, on the user's command);
 - **research that would flood the main context**, e.g. digging through RimSort / `ModsConfig.xml` format docs.
 
 Before spawning, say why and how many agents.

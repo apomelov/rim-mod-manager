@@ -1,12 +1,12 @@
-# Activation sort
+# Apply sort
 
-How Activate orders the mod list before writing `ModsConfig.xml`. Goal: the same order the game's own "Auto-sort mods" would produce, so the game starts with the list as is.
+How Apply orders the mod list before writing `ModsConfig.xml`. Goal: the same order the game's own "Auto-sort mods" would produce, so the game starts with the list as is.
 
 Source: the game's code, `Verse.ModsConfig.TrySortMods` and `Verse.DirectedAcyclicGraph` in RimWorld 1.6.4871 (`Assembly-CSharp.dll`, read as IL on 2026-11-27), plus the Core/DLC `About.xml` files. Only `About.xml` data is used; community rule databases (RimSort's) are out of scope.
 
 ## Input
 
-1. The set to activate (see requirements, Export pipeline): selected mods, their transitive dependencies, their translations, Core, the DLCs some mod in the set requires.
+1. The set to apply (see requirements, Export pipeline): selected mods, their transitive dependencies, their translations, Core, the DLCs some mod in the set requires.
 2. **Initial order** (the only tie-break, see below):
    1. Core, then the DLCs in release order: Royalty, Ideology, Biotech, Anomaly, Odyssey. Their rules come from their own About.xml in the game folder (a built-in copy of those rules is the fallback).
    2. All other mods by name, case-insensitively, then by packageId.
@@ -28,7 +28,7 @@ Source: the game's code, `Verse.ModsConfig.TrySortMods` and `Verse.DirectedAcycl
 
 ## Cycles
 
-The game aborts the sort and leaves the order as is. Activation instead **blocks**, like a missing dependency, and lists the mods forming the cycle (the game names only where its search started, which may not be in the cycle).
+The game aborts the sort and leaves the order as is. Apply instead **blocks**, like a missing dependency, and lists the mods forming the cycle (the game names only where its search started, which may not be in the cycle).
 
 ## Writing
 

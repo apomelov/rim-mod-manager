@@ -24,15 +24,15 @@ Two different things; keep the names apart in code, UI and docs.
 | **build** | this app (in Russian: "сборка модов") | A *selection*: the mods the user ticked. No dependencies, no translations, no order. Stored in `library.yaml`. |
 | **preset** | RimDroid | A *resolved mod list*: every mod to load, in load order, as it will end up in the game's `ModsConfig.xml`. Each entry also carries the mod's Steam Workshop ID, so the phone can download what it lacks. Stored inside RimDroid. |
 
-Sending a build to the phone turns a build into a preset: the same pipeline as activation, but its
+Sending a build to the phone turns a build into a preset: the same pipeline as Apply, but its
 result goes to RimDroid instead of `ModsConfig.xml`. "Build" is not used for presets anywhere: in
 RimDroid "build" already means an APK build.
 
 ## User flow
 
-1. The user opens a build tab and picks **Send to phone** (tab context menu, next to Activate).
+1. The user opens a build tab and picks **Send to phone** (tab context menu, next to Apply).
 2. The app resolves the build (dependencies, translations, sort), shows the same summary dialog as
-   activation (what is added, warnings; see Warnings) and, on confirm, sends the preset.
+   Apply (what is added, warnings; see Warnings) and, on confirm, sends the preset.
 3. RimDroid opens on the phone with a confirmation dialog: save the preset (or, if a preset with that
    name exists, a diff of what changes, then replace). Nothing is saved without the user's tap.
 4. Later, in RimDroid: Mods → Presets → the preset → **Apply** or **Apply, install missing**. That
@@ -52,7 +52,7 @@ write `ModsConfig.xml`):
 
 No backup: nothing on the PC changes, and RimDroid keeps the old preset until the user confirms.
 
-**Nothing in the build blocks sending** (unlike activation; only a missing `adb` does, see Transport). RimDroid downloads missing mods ("Apply, install
+**Nothing in the build blocks sending** (unlike Apply; only a missing `adb` does, see Transport). RimDroid downloads missing mods ("Apply, install
 missing") and sorts the list itself, so the app sends what it has and lists the rest as warnings:
 
 ## Warnings
@@ -61,13 +61,13 @@ Shown in the summary dialog; none of them blocks sending.
 
 | Case | In the preset | Why |
 |---|---|---|
-| Selected mod not on the PC | Left out | As in activation: no Workshop ID, no name, nothing to send. |
+| Selected mod not on the PC | Left out | As in Apply: no Workshop ID, no name, nothing to send. |
 | Dependency not on the PC, Workshop ID known (`steamWorkshopUrl` in the requiring mod's About.xml) | Sent: `name` from `displayName` (else the packageId), placed right before the first mod that requires it | RimDroid downloads whatever has a Workshop ID; a mod absent from the preset is never downloaded, so everything with a known ID goes in. |
 | Dependency not on the PC, no Workshop ID | Left out | Nothing to download it by. |
 | Load-order cycle | Sent in the initial order (before sorting) | RimDroid sorts on its side. |
 | Mod without a Workshop ID (`""`, e.g. a local mod) | Sent | The phone cannot download it: listed as "copy to the phone by hand". Core and DLCs are not listed. |
 
-Activation keeps its blockers: these relaxations are for the preset only, so the plan must give a
+Apply keeps its blockers: these relaxations are for the preset only, so the plan must give a
 sorted (or initial-order) list even when it has missing dependencies or a cycle.
 
 ## Preset format (contract, version 1)
@@ -144,7 +144,7 @@ it the import screen says so.
 - Workshop ID resolution: Workshop folder name; `PublishedFileId.txt` with digits, with junk, missing;
   a digits-only local folder name without `PublishedFileId.txt` gives `""`.
 - Plan for a preset: missing selected mod, missing dependency and a cycle produce warnings and a
-  list; activation of the same build still blocks.
+  list; applying the same build still blocks.
 - File name sanitising.
 - Transport: the exact `adb` command lines through a fake runner; each error case above.
 - `adb` lookup: setting set and executable; set but missing or not executable (no fallback to `PATH`);
