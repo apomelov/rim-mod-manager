@@ -124,7 +124,7 @@ export const libraryEdits = {
 export interface ImportGameResponse {
   library: LibraryResponse;
   imported: number;
-  /** Marked translations left out: they are added at activation. */
+  /** Marked translations left out: they are added on apply. */
   translations: number;
   /** Active in the game but not on disk: left out. */
   missing: string[];
@@ -150,7 +150,7 @@ export const buildEdits = {
   select: (build: string, mods: string[], selected: boolean) => post("/api/builds/select", { build, mods, selected }),
 };
 
-export interface ActivationPlan {
+export interface ApplyPlan {
   /** The sorted list to write; empty when blocked. */
   order: string[];
   selected: string[];
@@ -162,32 +162,32 @@ export interface ActivationPlan {
   cycle: string[];
 }
 
-export interface ActivationPreview {
+export interface ApplyPreview {
   build: string;
-  plan: ActivationPlan;
+  plan: ApplyPlan;
   blocked: boolean;
 }
 
-export interface ActivationResult {
+export interface ApplyResult {
   build: string;
   written: number;
   file: string;
   backup: string;
 }
 
-export async function fetchActivation(build: string): Promise<ActivationPreview> {
-  const res = await fetch(`/api/builds/activation?build=${encodeURIComponent(build)}`);
-  if (!res.ok) throw await errorOf(res, "activation preview");
+export async function fetchApplyPreview(build: string): Promise<ApplyPreview> {
+  const res = await fetch(`/api/builds/apply?build=${encodeURIComponent(build)}`);
+  if (!res.ok) throw await errorOf(res, "apply preview");
   return res.json();
 }
 
-export async function activate(build: string): Promise<ActivationResult> {
-  const res = await fetch("/api/builds/activate", {
+export async function applyBuild(build: string): Promise<ApplyResult> {
+  const res = await fetch("/api/builds/apply", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ build }),
   });
-  if (!res.ok) throw await errorOf(res, "activate");
+  if (!res.ok) throw await errorOf(res, "apply");
   return res.json();
 }
 
@@ -208,7 +208,7 @@ export interface Device {
 
 export interface PresetPreview {
   build: string;
-  plan: ActivationPlan;
+  plan: ApplyPlan;
   /** File name pushed to the phone. */
   file: string;
   entries: number;

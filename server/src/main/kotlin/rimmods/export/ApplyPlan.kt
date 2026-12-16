@@ -10,11 +10,11 @@ import rimmods.scan.PackageId
 data class MissingDependency(val dependency: Dependency, val requiredBy: List<PackageId>)
 
 /**
- * What activating a build writes to the game's mod list (requirements, Export pipeline, steps 1–4 and 6).
+ * What applying a build writes to the game's mod list (requirements, Export pipeline, steps 1–4 and 6).
  * Pure: the caller supplies the scan and the library's translation marks.
  */
 @Serializable
-data class ActivationPlan(
+data class ApplyPlan(
     /** The mod list to write, sorted (docs/sort.md); empty when [blocked]. */
     val order: List<PackageId>,
     /** Selected mods that are on disk (DLCs are listed in [dlcs]). */
@@ -27,9 +27,9 @@ data class ActivationPlan(
     val dlcs: List<PackageId>,
     /** Selected but not on disk: a warning, the rest still runs. */
     val missingSelected: List<PackageId>,
-    /** Required but not on disk: blocks activation. */
+    /** Required but not on disk: blocks applying. */
     val missingDependencies: List<MissingDependency>,
-    /** Mods whose load-order rules form a cycle: blocks activation. */
+    /** Mods whose load-order rules form a cycle: blocks applying. */
     val cycle: List<PackageId>,
     /**
      * The list for a RimDroid preset (docs/rimdroid.md), never blocked: sorted, or the initial order on a cycle.
@@ -46,7 +46,7 @@ data class ActivationPlan(
          * [onDisk]: every mod found, Workshop and game content (Core/DLCs from the game folder). If the game folder was not
          * scanned (no Core among them), every Core/DLC id is taken as installed.
          */
-        fun of(selected: List<PackageId>, onDisk: Map<PackageId, Mod>, translations: Map<PackageId, List<PackageId>>): ActivationPlan {
+        fun of(selected: List<PackageId>, onDisk: Map<PackageId, Mod>, translations: Map<PackageId, List<PackageId>>): ApplyPlan {
             val gameScanned = CORE in onDisk
             fun installed(id: PackageId) = id in onDisk || (id.isLudeon && !gameScanned)
 
@@ -107,7 +107,7 @@ data class ActivationPlan(
             }
             val order = if (missingDeps.isEmpty() && cycle.isEmpty()) sorted else emptyList()
 
-            return ActivationPlan(
+            return ApplyPlan(
                 order = order,
                 selected = chosen.sortedWith(byName),
                 dependencies = deps.sortedWith(byName),

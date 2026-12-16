@@ -9,7 +9,7 @@ import rimmods.scan.Dependency
 import rimmods.scan.Mod
 import rimmods.scan.PackageId
 
-class ActivationPlanTest {
+class ApplyPlanTest {
     private fun id(s: String) = PackageId.of(s)
     private fun ids(vararg s: String) = s.map(PackageId::of)
 
@@ -37,7 +37,7 @@ class ActivationPlanTest {
         selected: List<String>,
         onDisk: List<Mod>,
         translations: Map<String, List<String>> = emptyMap(),
-    ) = ActivationPlan.of(
+    ) = ApplyPlan.of(
         selected = ids(*selected.toTypedArray()),
         onDisk = onDisk.associateBy { it.packageId },
         translations = translations.map { (t, o) -> id(t) to ids(*o.toTypedArray()) }.toMap(),

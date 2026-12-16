@@ -137,7 +137,7 @@ class ApiTest {
     }
 
     @Test
-    fun `activation - preview, then write the sorted list with a backup`() = testApplication {
+    fun `apply - preview, then write the sorted list with a backup`() = testApplication {
         val settings = settings()
         val before = settings.modsConfigFile.readText()
         application { module(settings) }
@@ -151,11 +151,11 @@ class ApiTest {
         post("/api/builds/select", """{"build":"Solo","mods":["a.mod"],"selected":true}""")
         post("/api/library/mark-translation", """{"translation":"a.mod.ru","originals":["a.mod"]}""")
 
-        val preview = json.decodeFromString<ActivationPreview>(client.get("/api/builds/activation?build=Solo").bodyAsText())
+        val preview = json.decodeFromString<ApplyPreview>(client.get("/api/builds/apply?build=Solo").bodyAsText())
         assertEquals(listOf("ludeon.rimworld", "a.mod", "a.mod.ru"), preview.plan.order.map { it.value })
         assertEquals(before, settings.modsConfigFile.readText()) // preview writes nothing
 
-        val r = post("/api/builds/activate", """{"build":"Solo"}""")
+        val r = post("/api/builds/apply", """{"build":"Solo"}""")
         assertEquals(HttpStatusCode.OK, r.status, r.bodyAsText())
         val written = rimmods.scan.ModsConfigReader.read(settings.modsConfigFile)
         assertEquals(listOf("ludeon.rimworld", "a.mod", "a.mod.ru"), written.activeMods.map { it.value })
@@ -256,9 +256,9 @@ class ApiTest {
         client.post("/api/builds/create") { contentType(ContentType.Application.Json); setBody("""{"name":"B"}""") }
         client.post("/api/builds/select") { contentType(ContentType.Application.Json); setBody("""{"build":"B","mods":["needs.lib"],"selected":true}""") }
 
-        val preview = json.decodeFromString<ActivationPreview>(client.get("/api/builds/activation?build=B").bodyAsText())
+        val preview = json.decodeFromString<ApplyPreview>(client.get("/api/builds/apply?build=B").bodyAsText())
         assertTrue(preview.blocked)
-        val r = client.post("/api/builds/activate") { contentType(ContentType.Application.Json); setBody("""{"build":"B"}""") }
+        val r = client.post("/api/builds/apply") { contentType(ContentType.Application.Json); setBody("""{"build":"B"}""") }
         assertEquals(HttpStatusCode.BadRequest, r.status)
         assertEquals(before, settings.modsConfigFile.readText())
     }

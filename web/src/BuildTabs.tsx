@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { buildEdits, importGame, type Build, type LibraryResponse } from "./api";
-import { ActivateDialog } from "./ActivateDialog";
+import { ApplyDialog } from "./ApplyDialog";
 import { SendDialog } from "./SendDialog";
 import { Dialog, useConfirm } from "./Dialog";
 import { ContextMenu } from "./Menu";
@@ -15,8 +15,8 @@ interface Props {
 
 /** Browser-like tabs, one per build; the last tab, "+", creates a new build. */
 export function BuildTabs({ builds, current, onEdit, nameOf }: Props) {
-  const [activating, setActivating] = useState<string>();
-  const closeActivate = useCallback(() => setActivating(undefined), []);
+  const [applying, setApplying] = useState<string>();
+  const closeApply = useCallback(() => setApplying(undefined), []);
   const [sending, setSending] = useState<string>();
   const closeSend = useCallback(() => setSending(undefined), []);
   const [menu, setMenu] = useState<{ x: number; y: number; build: string } | null>(null);
@@ -113,7 +113,7 @@ export function BuildTabs({ builds, current, onEdit, nameOf }: Props) {
           <li onClick={() => setRenaming(menu.build)}>Rename</li>
           <li onClick={() => onEdit(buildEdits.duplicate(menu.build))}>Duplicate</li>
           <li onClick={() => remove(menu.build)}>Delete</li>
-          <li onClick={() => setActivating(menu.build)}>Activate…</li>
+          <li onClick={() => setApplying(menu.build)}>Apply…</li>
           <li onClick={() => setSending(menu.build)}>Send to phone…</li>
         </ContextMenu>
       )}
@@ -134,7 +134,7 @@ export function BuildTabs({ builds, current, onEdit, nameOf }: Props) {
           </div>
         </Dialog>
       )}
-      {activating && <ActivateDialog build={activating} nameOf={nameOf} onClose={closeActivate} />}
+      {applying && <ApplyDialog build={applying} nameOf={nameOf} onClose={closeApply} />}
       {sending && <SendDialog build={sending} nameOf={nameOf} onClose={closeSend} />}
     </div>
   );

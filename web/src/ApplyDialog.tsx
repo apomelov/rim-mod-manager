@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Dialog } from "./Dialog";
-import { activate, fetchActivation, type ActivationPreview, type ActivationResult, type Dependency } from "./api";
+import { applyBuild, fetchApplyPreview, type ApplyPreview, type ApplyResult, type Dependency } from "./api";
 
 interface Props {
   build: string;
@@ -22,21 +22,21 @@ function workshopLink(d: Dependency) {
   );
 }
 
-/** Confirms activation: what will be written, warnings, and blockers that prevent it. */
-export function ActivateDialog({ build, nameOf, onClose }: Props) {
-  const [preview, setPreview] = useState<ActivationPreview>();
-  const [result, setResult] = useState<ActivationResult>();
+/** Confirms applying a build: what will be written, warnings, and blockers that prevent it. */
+export function ApplyDialog({ build, nameOf, onClose }: Props) {
+  const [preview, setPreview] = useState<ApplyPreview>();
+  const [result, setResult] = useState<ApplyResult>();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    fetchActivation(build).then(setPreview, (e: Error) => setError(e.message));
+    fetchApplyPreview(build).then(setPreview, (e: Error) => setError(e.message));
   }, [build]);
 
   async function run() {
     setBusy(true);
     try {
-      setResult(await activate(build));
+      setResult(await applyBuild(build));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -48,7 +48,7 @@ export function ActivateDialog({ build, nameOf, onClose }: Props) {
   const names = (ids: string[]) => ids.map(nameOf).join(", ");
 
   return (
-    <Dialog title={`Activate “${build}”`} onClose={onClose} locked={busy}>
+    <Dialog title={`Apply “${build}”`} onClose={onClose} locked={busy}>
         {error && <p className="error">{error}</p>}
         {!p && !error && <p className="muted">Checking…</p>}
 
@@ -87,7 +87,7 @@ export function ActivateDialog({ build, nameOf, onClose }: Props) {
             )}
             {p.missingDependencies.length > 0 && (
               <div className="error">
-                <h3>Missing dependencies — activation blocked</h3>
+                <h3>Missing dependencies — cannot apply</h3>
                 <ul>
                   {p.missingDependencies.map((m) => (
                     <li key={m.dependency.packageId}>
@@ -101,7 +101,7 @@ export function ActivateDialog({ build, nameOf, onClose }: Props) {
             )}
             {p.cycle.length > 0 && (
               <div className="error">
-                <h3>Load order cycle — activation blocked</h3>
+                <h3>Load order cycle — cannot apply</h3>
                 <p>{names(p.cycle)}</p>
               </div>
             )}
@@ -124,7 +124,7 @@ export function ActivateDialog({ build, nameOf, onClose }: Props) {
                 Cancel
               </button>
               <button className="primary" onClick={run} disabled={!preview || preview.blocked || busy}>
-                Activate
+                Apply
               </button>
             </>
           )}

@@ -9,7 +9,7 @@ import io.ktor.server.routing.post
 import kotlin.io.path.Path
 import kotlinx.serialization.Serializable
 import rimmods.Settings
-import rimmods.export.ActivationPlan
+import rimmods.export.ApplyPlan
 import rimmods.export.Preset
 import rimmods.library.LibraryEditException
 import rimmods.library.LibraryStore
@@ -31,7 +31,7 @@ data class DevicesResponse(val devices: List<Device>)
 @Serializable
 data class PresetPreview(
     val build: String,
-    val plan: ActivationPlan,
+    val plan: ApplyPlan,
     /** The file pushed to the phone. */
     val file: String,
     /** Entries in the preset. */
@@ -61,12 +61,12 @@ fun Route.phoneRoutes(state: AppState) {
 
     fun adb(): Adb = Adb(lookup().let { it.path ?: throw AdbException(it.problem ?: "adb not found") })
 
-    /** Rescans first, like activation: the preset must match the disk. */
-    fun preset(build: String): Pair<ActivationPlan, Preset.Result> {
+    /** Rescans first, like Apply: the preset must match the disk. */
+    fun preset(build: String): Pair<ApplyPlan, Preset.Result> {
         val snapshot = state.rescan()
         val library = LibraryStore.load(state.settings().libraryFile).library
         val b = library.builds.firstOrNull { it.name == build } ?: throw LibraryEditException("No build '$build'")
-        val plan = ActivationPlan.of(b.mods, snapshot.byId, library.translations)
+        val plan = ApplyPlan.of(b.mods, snapshot.byId, library.translations)
         return plan to Preset.of(b.name, plan, snapshot.byId)
     }
 

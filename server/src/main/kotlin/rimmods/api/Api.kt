@@ -106,7 +106,7 @@ fun Application.module(state: AppState) {
             call.respond(libraryResponse(state, LibraryStore.load(state.settings().libraryFile)))
         }
         libraryEditRoutes(state)
-        activationRoutes(state)
+        applyRoutes(state)
         phoneRoutes(state)
         translationRoutes(state)
         setupRoutes(state)

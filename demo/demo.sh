@@ -8,7 +8,7 @@
 #   demo/demo.sh list            list saved states
 #
 # A state is settings.yaml and library.yaml (either may be absent: no settings.yaml = the welcome page).
-# Backups of ModsConfig.xml made by activation stay in the demo config folder across restores.
+# Backups of ModsConfig.xml made by Apply stay in the demo config folder across restores.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

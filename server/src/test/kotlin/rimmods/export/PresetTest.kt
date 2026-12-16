@@ -40,7 +40,7 @@ class PresetTest {
     ).associateBy { it.packageId }
 
     private fun plan(selected: List<String>) =
-        ActivationPlan.of(ids(*selected.toTypedArray()), onDisk, mapOf(id("a.mod.ru") to ids("a.mod")))
+        ApplyPlan.of(ids(*selected.toTypedArray()), onDisk, mapOf(id("a.mod.ru") to ids("a.mod")))
 
     @Test
     fun `a resolved list becomes RimDroid's preset JSON, version 1`() {
@@ -76,14 +76,14 @@ class PresetTest {
             mod("x.mod", "X").let { it.copy(about = it.about.copy(loadAfter = ids("y.mod"))) },
             mod("y.mod", "Y").let { it.copy(about = it.about.copy(loadAfter = ids("x.mod"))) },
         ).associateBy { it.packageId }
-        val p = ActivationPlan.of(ids("y.mod", "x.mod"), cyclic, emptyMap())
+        val p = ApplyPlan.of(ids("y.mod", "x.mod"), cyclic, emptyMap())
         assertEquals(listOf("ludeon.rimworld", "x.mod", "y.mod"), Preset.of("C", p, cyclic).preset.mods.map { it.packageId })
     }
 
     @Test
     fun `without a scanned game folder Core is named by its id`() {
         val noGame = onDisk - id("ludeon.rimworld") - id("ludeon.rimworld.royalty")
-        val p = ActivationPlan.of(ids("local.mod"), noGame, emptyMap())
+        val p = ApplyPlan.of(ids("local.mod"), noGame, emptyMap())
         assertEquals(PresetEntry("ludeon.rimworld", "ludeon.rimworld", ""), Preset.of("S", p, noGame).preset.mods.first())
     }
 

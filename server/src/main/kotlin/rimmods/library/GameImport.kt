@@ -4,8 +4,8 @@ import rimmods.scan.PackageId
 
 /**
  * A new build from the game's current mod list (`ModsConfig.xml`). Every active mod is selected, dependencies included:
- * the user knows the list by its size, and a minimal set that activation would expand again looks like lost mods.
- * Left out: Core (always written) and marked translations (no checkbox; added at activation).
+ * the user knows the list by its size, and a minimal set that applying would expand again looks like lost mods.
+ * Left out: Core (always written) and marked translations (no checkbox; added on apply).
  */
 data class GameImport(
     /** Selected in the new build, in the game's order. */

@@ -28,7 +28,7 @@ class GameImportTest {
     }
 
     @Test
-    fun `marked translations are left out, they come back at activation`() {
+    fun `marked translations are left out, they come back on apply`() {
         val r = GameImport.of(
             active = ids("a.mod", "a.mod.ru", "b.mod.ru"),
             onDisk = ids("a.mod", "a.mod.ru", "b.mod.ru").toSet(),

@@ -44,8 +44,8 @@ data class Preset(val version: Int, val name: String, val mods: List<PresetEntry
          */
         fun fileName(name: String): String = name.trim().replace(UNSAFE, "_") + ".json"
 
-        /** [plan]'s [ActivationPlan.presetOrder], plus missing dependencies whose Workshop id is known. */
-        fun of(name: String, plan: ActivationPlan, onDisk: Map<PackageId, Mod>): Result {
+        /** [plan]'s [ApplyPlan.presetOrder], plus missing dependencies whose Workshop id is known. */
+        fun of(name: String, plan: ApplyPlan, onDisk: Map<PackageId, Mod>): Result {
             val clean = name.trim()
             require(clean.isNotEmpty()) { "Preset name is empty" }
 
