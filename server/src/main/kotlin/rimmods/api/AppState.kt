@@ -19,6 +19,9 @@ class NotConfiguredException : Exception("Not set up yet: open the app to choose
 class AppState(val configDir: Path, settings: Settings?) {
     constructor(settings: Settings) : this(settings.configDir, settings)
 
+    /** Works before setup too: the button is drawn only once there are builds, but the cache needs no settings. */
+    val emblem = GameEmblem(configDir.resolve("cache").resolve("rimworld-emblem.png"))
+
     @Volatile
     private var settingsOrNull: Settings? = settings
 

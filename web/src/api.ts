@@ -304,3 +304,17 @@ export async function saveSetup(paths: SetupPaths): Promise<void> {
   const res = await fetch("/api/setup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(paths) });
   if (!res.ok) throw new Error("Some paths are not valid");
 }
+
+/** The game's emblem for the Apply button, cached by the server; usable as a CSS mask (same origin). */
+export const EMBLEM_URL = "/api/game-emblem";
+
+let emblem: Promise<boolean> | undefined;
+
+/** Whether the server has the emblem; asked once per page load. */
+export function emblemAvailable(): Promise<boolean> {
+  emblem ??= fetch(EMBLEM_URL).then(
+    (r) => r.ok,
+    () => false,
+  );
+  return emblem;
+}

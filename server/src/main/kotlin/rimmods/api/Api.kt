@@ -32,6 +32,8 @@ import rimmods.scan.Leftovers
 import rimmods.scan.LeftoverException
 import rimmods.scan.ScanProblem
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Serializable
 data class ModsResponse(val gameVersion: GameVersion, val mods: List<Mod>, val problems: List<ScanProblem>)
@@ -101,6 +103,8 @@ fun Application.module(state: AppState) {
         // Only files resolved by the scan are served, never a client-supplied path.
         get("/api/mods/{packageId}/preview") { call.respondImage(call.mod(state)?.preview) }
         get("/api/mods/{packageId}/icon") { call.respondImage(call.mod(state)?.icon) }
+        // The game's emblem for the Apply button: 404 when it cannot be downloaded, the client then draws its own.
+        get("/api/game-emblem") { call.respondImage(withContext(Dispatchers.IO) { state.emblem.file() }?.toString()) }
         get("/api/library") {
             state.rescan()
             call.respond(libraryResponse(state, LibraryStore.load(state.settings().libraryFile)))

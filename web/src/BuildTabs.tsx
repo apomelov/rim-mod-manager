@@ -1,5 +1,5 @@
-import { useCallback, useState } from "react";
-import { buildEdits, importGame, type Build, type LibraryResponse } from "./api";
+import { useCallback, useEffect, useState } from "react";
+import { buildEdits, emblemAvailable, EMBLEM_URL, importGame, type Build, type LibraryResponse } from "./api";
 import { ApplyDialog } from "./ApplyDialog";
 import { SendDialog } from "./SendDialog";
 import { Dialog, useConfirm } from "./Dialog";
@@ -150,17 +150,34 @@ export function BuildTabs({ builds, current, onEdit, nameOf }: Props) {
   );
 }
 
-/** A wide arrow pointing at the RimWorld emblem (a star in a ring): the build goes into the game. */
+/** A wide arrow pointing at the RimWorld emblem: the build goes into the game. */
 function ApplyIcon() {
+  const [hasEmblem, setHasEmblem] = useState<boolean>();
+  useEffect(() => {
+    let live = true;
+    emblemAvailable().then((ok) => live && setHasEmblem(ok));
+    return () => {
+      live = false;
+    };
+  }, []);
+
   return (
     <span className="apply-icon" aria-hidden="true">
       <svg className="apply-arrow" viewBox="0 0 18 24" fill="currentColor">
         <path d="M1 9h9V4l7.5 8L10 20v-5H1z" />
       </svg>
-      <svg className="apply-emblem" viewBox="0 0 24 24" fill="currentColor">
-        <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="2.2" />
-        <path d="M12.00 4.70L13.91 9.97L19.51 10.16L15.09 13.60L16.64 18.99L12.00 15.85L7.36 18.99L8.91 13.60L4.49 10.16L10.09 9.97Z" />
-      </svg>
+      {hasEmblem ? (
+        // Drawn as a mask so the emblem takes the button's text colour.
+        <span className="apply-emblem masked" style={{ maskImage: `url(${EMBLEM_URL})`, WebkitMaskImage: `url(${EMBLEM_URL})` }} />
+      ) : hasEmblem === false ? (
+        // Fallback when the emblem cannot be downloaded: a star in a ring.
+        <svg className="apply-emblem" viewBox="0 0 24 24" fill="currentColor">
+          <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="2.2" />
+          <path d="M12.00 4.70L13.91 9.97L19.51 10.16L15.09 13.60L16.64 18.99L12.00 15.85L7.36 18.99L8.91 13.60L4.49 10.16L10.09 9.97Z" />
+        </svg>
+      ) : (
+        <span className="apply-emblem" />
+      )}
     </span>
   );
 }

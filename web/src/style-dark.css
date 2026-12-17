@@ -130,3 +130,4 @@ main { position: relative; }
 .apply-icon { display: flex; align-items: center; gap: 3px; flex: none; }
 .apply-arrow { width: 18px; height: 24px; }
 .apply-emblem { width: 30px; height: 30px; }
+.apply-emblem.masked { background: currentColor; mask: center / contain no-repeat; -webkit-mask: center / contain no-repeat; }
