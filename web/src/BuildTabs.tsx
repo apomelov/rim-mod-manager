@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { buildEdits, emblemAvailable, EMBLEM_URL, importGame, type Build, type LibraryResponse } from "./api";
+import { buildEdits, emblemAvailable, EMBLEM_URL, importGame, type Build, type GameMatch, type LibraryResponse } from "./api";
 import { ApplyDialog } from "./ApplyDialog";
 import { SendDialog } from "./SendDialog";
 import { Dialog, useConfirm } from "./Dialog";
@@ -9,12 +9,14 @@ import { freshName } from "./treeData";
 interface Props {
   builds: Build[];
   current?: string;
+  /** Builds that match the game's mod list (see GameStatusView). */
+  inGame: Record<string, GameMatch>;
   onEdit: (edit: Promise<LibraryResponse>) => Promise<boolean>;
   nameOf: (packageId: string) => string;
 }
 
 /** Browser-like tabs, one per build; the last tab, "+", creates a new build. */
-export function BuildTabs({ builds, current, onEdit, nameOf }: Props) {
+export function BuildTabs({ builds, current, inGame, onEdit, nameOf }: Props) {
   const [applying, setApplying] = useState<string>();
   const closeApply = useCallback(() => setApplying(undefined), []);
   const [sending, setSending] = useState<string>();
@@ -65,6 +67,7 @@ export function BuildTabs({ builds, current, onEdit, nameOf }: Props) {
   }
 
   const hasCurrent = builds.some((b) => b.name === current);
+  const currentMatch = current ? inGame[current] : undefined;
 
   return (
     <>
@@ -74,14 +77,14 @@ export function BuildTabs({ builds, current, onEdit, nameOf }: Props) {
             key={b.name}
             role="tab"
             aria-selected={b.name === current}
-            className={b.name === current ? "tab current" : "tab"}
+            className={["tab", b.name === current && "current", inGame[b.name] && `in-game ${inGame[b.name]}`].filter(Boolean).join(" ")}
             onClick={() => b.name !== current && onEdit(buildEdits.setCurrent(b.name))}
             onDoubleClick={() => setRenaming(b.name)}
             onContextMenu={(e) => {
               e.preventDefault();
               setMenu({ x: e.clientX, y: e.clientY, build: b.name });
             }}
-            title={`${b.mods.length} mod(s) selected`}
+            title={`${b.mods.length} mod(s) selected${IN_GAME_NOTE[inGame[b.name]] ?? ""}`}
           >
             {renaming === b.name ? (
               <input
@@ -141,14 +144,30 @@ export function BuildTabs({ builds, current, onEdit, nameOf }: Props) {
         {sending && <SendDialog build={sending} nameOf={nameOf} onClose={closeSend} />}
       </div>
       {hasCurrent && (
-        <button className="apply-fab" title={`Write “${current}” to the game's mod list`} onClick={() => setApplying(current)}>
+        <button
+          className="apply-fab"
+          disabled={currentMatch === "exact"}
+          title={
+            currentMatch === "exact"
+              ? `“${current}” is in the game as is`
+              : currentMatch === "sameSet"
+                ? `The game has the same mods as “${current}” in another order: Apply writes the build's order`
+                : `Write “${current}” to the game's mod list`
+          }
+          onClick={() => setApplying(current)}
+        >
           <ApplyIcon />
-          Apply
+          {currentMatch === "exact" ? "✓ Applied" : "Apply"}
         </button>
       )}
     </>
   );
 }
+
+const IN_GAME_NOTE: Record<GameMatch, string> = {
+  exact: "\nIn the game as is",
+  sameSet: "\nIn the game, in another order",
+};
 
 /** A wide arrow pointing at the RimWorld emblem: the build goes into the game. */
 function ApplyIcon() {

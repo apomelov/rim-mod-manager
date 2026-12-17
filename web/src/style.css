@@ -1,4 +1,4 @@
-:root { --border: #ddd; --muted: #888; --accent: #dbe8ff; --select: #eef3fb; }
+:root { --border: #ddd; --muted: #888; --accent: #dbe8ff; --select: #eef3fb; --in-game: #2e7d32; }
 body { font-family: system-ui, sans-serif; margin: 0; }
 .layout {
   display: grid;
@@ -73,3 +73,9 @@ main { position: relative; }
 .apply-arrow { width: 18px; height: 24px; }
 .apply-emblem { width: 30px; height: 30px; }
 .apply-emblem.masked { background: currentColor; mask: center / contain no-repeat; -webkit-mask: center / contain no-repeat; }
+
+/* Game status (see BuildTabs): solid outline when the build is in the game as is, dashed when only the order differs. */
+.tab.in-game { outline: 2px solid var(--in-game); outline-offset: -2px; }
+.tab.in-game.sameSet { outline-style: dashed; }
+.apply-fab:disabled { opacity: .55; cursor: default; box-shadow: none; transform: none; }
+.apply-fab:disabled:hover { background: var(--accent); }

@@ -31,6 +31,24 @@ export interface LibraryResponse {
   builds: Build[];
   /** The open tab; absent when there are no builds. */
   currentBuild?: string;
+  /** Builds in the game at the time of this response; later changes come from pollGameStatus. */
+  gameStatus: GameStatusView;
+}
+
+/** exact: same mods in the same order as the game; sameSet: same mods, other order. */
+export type GameMatch = "exact" | "sameSet";
+
+export interface GameStatusView {
+  version: number;
+  /** Builds that match the game, by name; the rest do not. */
+  builds: Record<string, GameMatch>;
+}
+
+/** Long poll: resolves once the server's status version differs from `after` (or after ~25 s with the current one). */
+export async function pollGameStatus(after: number, signal: AbortSignal): Promise<GameStatusView> {
+  const res = await fetch(`/api/game-status?after=${after}`, { signal });
+  if (!res.ok) throw await errorOf(res, "game status");
+  return res.json();
 }
 
 export interface Build {

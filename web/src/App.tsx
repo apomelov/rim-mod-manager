@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { deleteLeftover, fetchLibrary, fetchSetup, type LibraryResponse, type Problem, type SetupResponse } from "./api";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { deleteLeftover, fetchLibrary, fetchSetup, pollGameStatus, type GameStatusView, type LibraryResponse, type Problem, type SetupResponse } from "./api";
 import { BuildTabs } from "./BuildTabs";
 import { useConfirm } from "./Dialog";
 import { Details } from "./Details";
@@ -60,6 +60,7 @@ function Library({ onSettings }: { onSettings: () => void }) {
     fetchLibrary().then(setData, (e: Error) => setError(e.message));
   }, []);
 
+  const gameStatus = useGameStatus(data?.gameStatus);
   const mods = useMemo(() => (data ? allMods(data.library) : []), [data]);
   const entries = useMemo(() => new Map([...mods, ...(data?.library.game ?? [])].map((m) => [m.packageId, m])), [mods, data]);
   const nameOf = useCallback((id: string) => entries.get(id)?.name ?? id, [entries]);
@@ -133,7 +134,13 @@ function Library({ onSettings }: { onSettings: () => void }) {
             ))}
           </ul>
         )}
-        <BuildTabs builds={data.builds} current={data.currentBuild} onEdit={onEdit} nameOf={nameOf} />
+        <BuildTabs
+          builds={data.builds}
+          current={data.currentBuild}
+          inGame={gameStatus?.builds ?? {}}
+          onEdit={onEdit}
+          nameOf={nameOf}
+        />
         <LibraryTree
           view={data.library}
           showHidden={showHidden}
@@ -149,4 +156,38 @@ function Library({ onSettings }: { onSettings: () => void }) {
       </main>
     </div>
   );
+}
+
+/**
+ * Which builds are in the game: the status from the latest library response, then whatever long polling
+ * brings (the game or another tool changed ModsConfig.xml, or Apply wrote it).
+ */
+function useGameStatus(fromLibrary?: GameStatusView): GameStatusView | undefined {
+  const [status, setStatus] = useState(fromLibrary);
+  const latest = useRef(fromLibrary);
+
+  useEffect(() => {
+    if (!fromLibrary) return;
+    latest.current = fromLibrary;
+    setStatus(fromLibrary);
+  }, [fromLibrary]);
+
+  useEffect(() => {
+    const abort = new AbortController();
+    (async () => {
+      while (!abort.signal.aborted) {
+        try {
+          const next = await pollGameStatus(latest.current?.version ?? -1, abort.signal);
+          latest.current = next;
+          setStatus(next);
+        } catch {
+          // Server restarting or gone: try again a bit later instead of spinning.
+          if (!abort.signal.aborted) await new Promise((r) => setTimeout(r, 5000));
+        }
+      }
+    })();
+    return () => abort.abort();
+  }, []);
+
+  return status;
 }
