@@ -116,11 +116,13 @@ Builds are tabs over the same tree; switching a tab changes the checkboxes, noth
 - **Game status** (which build is in the game): a dry run of Apply for every build (the plan, nothing written) is compared with the active mods in `ModsConfig.xml`.
   - Same mods in the same order → *exact*: the tab gets a solid outline in a contrasting colour (green), and the Apply button is disabled for it.
   - Same mods, other order (e.g. sorted by RimSort or by hand in the game) → *same set*: a dashed outline; Apply stays enabled and its tooltip says the order differs.
-  - Otherwise no outline. A blocked build (missing dependency, cycle) is compared all the same: the game list may have been put together elsewhere.
+  - Up to 5 mods apart (mods in the game but not in the plan, "+", and in the plan but not in the game, "−", counted together; order ignored) → *close*: a badge on the tab, e.g. "+2 −1", no outline. Every tab within the limit gets one, not only the closest: duplicates showing the same badge is the truth. Mods in the game list that are not on disk count too, so a badge never contradicts an outline.
+  - Otherwise nothing. A blocked build (missing dependency, cycle) is compared all the same: the game list may have been put together elsewhere.
   - Recomputed when `ModsConfig.xml` changes (the server watches its folder: the game replaces the file rather than writing into it), after the library is reloaded or edited, and after a rescan. The client learns of changes by long polling: no new dependency, and one small status does not need a push channel.
   - Why a dry run instead of stripping dependencies and translations from the game list: the plan is exactly what Apply would write, so "exact" means applying would change nothing. It costs milliseconds per build on the existing scan.
   - A side effect: after Apply the watcher sees the new file and the tab turns green, which confirms the write.
-- **Reverse detection, later:** a close match shows the diff ("+2, −1") and offers to update that build or save it as new; no match offers a new build. It never creates builds by itself.
+- **Update from the game** (tab context menu, on a close match): a dialog lists the "+" and "−" mods by name and, on confirm, changes the build as little as possible: "+" mods get selected, "−" mods that are selected get unselected. A "−" mod that is not selected but pulled in by another (a dependency or a translation) cannot be removed this way; the dialog says which mod pulls it in, and it stays. A "+" mod not on disk cannot be selected and is marked as such. Why not replace the selection like "From game": that would turn every dependency into an explicit selection and lose what the user actually chose. The dialog also offers "Save as new build", the same as the ⤓ tab.
+- Not done: offering a new build when nothing matches; the ⤓ tab is always there for that. Builds are never created by themselves.
 - **Send to phone:** a build goes to RimDroid (RimWorld on Android) as a *preset*, RimDroid's resolved mod list in load order with Workshop IDs, over `adb`; the phone downloads what it lacks. Same pipeline as applying, but nothing in the build blocks it: RimDroid downloads and sorts on its side; every mod with a known Workshop ID goes in, including dependencies missing on the PC. Needs `adb` (in `PATH` or the `adbPath` setting); without it the rest of the app works and sending asks for the path. Spec and contract: `docs/rimdroid.md`.
 - **Sharing for multiplayer:** export/import a build as a file; on import, show which mods are missing locally.
 
@@ -192,7 +194,6 @@ The MVP is tree + checkboxes + builds + export; everything else waits until it h
 
 **Later:**
 
-- Reverse detection with diffs (close match, no match; see Game status).
 - Build export/import for multiplayer.
 - Per-mod notes.
 
