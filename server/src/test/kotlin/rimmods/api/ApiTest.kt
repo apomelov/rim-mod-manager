@@ -164,6 +164,42 @@ class ApiTest {
     }
 
     @Test
+    fun `game status - apply turns the build exact, a reorder on disk turns it same set, long polling reports both`() = testApplication {
+        val settings = settings()
+        application { module(settings) }
+
+        suspend fun post(path: String, body: String) = client.post(path) {
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }
+        suspend fun poll(after: Long) = json.decodeFromString<GameStatusView>(client.get("/api/game-status?after=$after").bodyAsText())
+
+        post("/api/builds/create", """{"name":"Solo"}""")
+        val edited = json.decodeFromString<LibraryResponse>(
+            post("/api/builds/select", """{"build":"Solo","mods":["a.mod"],"selected":true}""").bodyAsText(),
+        )
+        assertEquals(emptyMap(), edited.gameStatus.builds)
+
+        post("/api/builds/apply", """{"build":"Solo"}""")
+        val applied = poll(edited.gameStatus.version)
+        assertEquals(mapOf("Solo" to rimmods.export.GameStatus.Match.EXACT), applied.builds)
+
+        // Changed elsewhere (e.g. in the game): same mods, other order.
+        settings.modsConfigFile.writeText(
+            "<ModsConfigData><version>1.6.1 rev1</version><activeMods><li>a.mod</li><li>ludeon.rimworld</li></activeMods></ModsConfigData>",
+        )
+        val reordered = poll(applied.version)
+        assertEquals(mapOf("Solo" to rimmods.export.GameStatus.Match.SAME_SET), reordered.builds)
+
+        // An edit answers with the status right away, no polling needed.
+        val unselected = json.decodeFromString<LibraryResponse>(
+            post("/api/builds/select", """{"build":"Solo","mods":["a.mod"],"selected":false}""").bodyAsText(),
+        )
+        assertEquals(emptyMap(), unselected.gameStatus.builds)
+        assertTrue(unselected.gameStatus.version > reordered.version)
+    }
+
+    @Test
     fun `a build from the game's mod list, translations left out, missing mods reported`() = testApplication {
         val settings = settings()
         settings.modsConfigFile.writeText(

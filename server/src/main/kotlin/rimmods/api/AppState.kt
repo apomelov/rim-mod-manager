@@ -22,6 +22,9 @@ class AppState(val configDir: Path, settings: Settings?) {
     /** Works before setup too: the button is drawn only once there are builds, but the cache needs no settings. */
     val emblem = GameEmblem(configDir.resolve("cache").resolve("rimworld-emblem.png"))
 
+    /** Which builds are in the game; watches ModsConfig.xml once the library has been loaded. */
+    val gameStatus = GameStatusWatch(this)
+
     @Volatile
     private var settingsOrNull: Settings? = settings
 
