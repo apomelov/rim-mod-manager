@@ -99,6 +99,9 @@ function canDropInto(zone: NodeApi<TreeNode> | null, dragged: NodeApi<TreeNode>[
   });
 }
 
+/** Room below the last row for the floating Apply button (see .apply-fab), so it never covers a row. */
+const APPLY_BUTTON_ROOM = 80;
+
 const TreeContext = createContext<Ctx>(null!);
 
 /** Placeholder for mods without an icon: a jigsaw piece. */
@@ -355,6 +358,7 @@ export function LibraryTree({ view, showHidden, showAllLanguages, selected, onSe
             width={box.width}
             height={box.height}
             rowHeight={24}
+            paddingBottom={APPLY_BUTTON_ROOM}
             indent={18}
             openByDefault={false}
             initialOpenState={initialOpenState}

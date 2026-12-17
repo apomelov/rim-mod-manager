@@ -64,78 +64,103 @@ export function BuildTabs({ builds, current, onEdit, nameOf }: Props) {
     if (ok) onEdit(buildEdits.remove(name));
   }
 
+  const hasCurrent = builds.some((b) => b.name === current);
+
   return (
-    <div className="tabs" role="tablist">
-      {builds.map((b) => (
-        <div
-          key={b.name}
-          role="tab"
-          aria-selected={b.name === current}
-          className={b.name === current ? "tab current" : "tab"}
-          onClick={() => b.name !== current && onEdit(buildEdits.setCurrent(b.name))}
-          onDoubleClick={() => setRenaming(b.name)}
-          onContextMenu={(e) => {
-            e.preventDefault();
-            setMenu({ x: e.clientX, y: e.clientY, build: b.name });
-          }}
-          title={`${b.mods.length} mod(s) selected`}
-        >
-          {renaming === b.name ? (
-            <input
-              className="rename"
-              autoFocus
-              defaultValue={b.name}
-              onFocus={(e) => e.currentTarget.select()}
-              onClick={(e) => e.stopPropagation()}
-              onBlur={(e) => rename(b.name, e.currentTarget.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") e.currentTarget.blur();
-                if (e.key === "Escape") {
-                  e.currentTarget.value = b.name; // blur then sees no change
-                  e.currentTarget.blur();
-                }
-              }}
-            />
-          ) : (
-            b.name
-          )}
-        </div>
-      ))}
-      {builds.length === 0 && <span className="tabs-hint">Start your first build here →</span>}
-      <div className="tab add" role="tab" title="New build" onClick={create}>
-        +
-      </div>
-      <div className="tab add" role="tab" title="New build from the mods active in the game" onClick={fromGame}>
-        ⤓
-      </div>
-      {menu && (
-        <ContextMenu x={menu.x} y={menu.y} onClose={closeMenu}>
-          <li onClick={() => setRenaming(menu.build)}>Rename</li>
-          <li onClick={() => onEdit(buildEdits.duplicate(menu.build))}>Duplicate</li>
-          <li onClick={() => remove(menu.build)}>Delete</li>
-          <li onClick={() => setApplying(menu.build)}>Apply…</li>
-          <li onClick={() => setSending(menu.build)}>Send to phone…</li>
-        </ContextMenu>
-      )}
-      {missing && (
-        <Dialog title="Not on disk" onClose={closeMissing}>
-          <p>
-            These mods are active in the game but not found on disk, so “{missing.build}” does not include them:
-          </p>
-          <ul>
-            {missing.mods.map((m) => (
-              <li key={m}>{m}</li>
-            ))}
-          </ul>
-          <div className="buttons">
-            <button className="primary" autoFocus onClick={closeMissing}>
-              OK
-            </button>
+    <>
+      <div className="tabs" role="tablist">
+        {builds.map((b) => (
+          <div
+            key={b.name}
+            role="tab"
+            aria-selected={b.name === current}
+            className={b.name === current ? "tab current" : "tab"}
+            onClick={() => b.name !== current && onEdit(buildEdits.setCurrent(b.name))}
+            onDoubleClick={() => setRenaming(b.name)}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              setMenu({ x: e.clientX, y: e.clientY, build: b.name });
+            }}
+            title={`${b.mods.length} mod(s) selected`}
+          >
+            {renaming === b.name ? (
+              <input
+                className="rename"
+                autoFocus
+                defaultValue={b.name}
+                onFocus={(e) => e.currentTarget.select()}
+                onClick={(e) => e.stopPropagation()}
+                onBlur={(e) => rename(b.name, e.currentTarget.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") e.currentTarget.blur();
+                  if (e.key === "Escape") {
+                    e.currentTarget.value = b.name; // blur then sees no change
+                    e.currentTarget.blur();
+                  }
+                }}
+              />
+            ) : (
+              b.name
+            )}
           </div>
-        </Dialog>
+        ))}
+        {builds.length === 0 && <span className="tabs-hint">Start your first build here →</span>}
+        <div className="tab add" role="tab" title="New build" onClick={create}>
+          +
+        </div>
+        <div className="tab add" role="tab" title="New build from the mods active in the game" onClick={fromGame}>
+          ⤓
+        </div>
+        {menu && (
+          <ContextMenu x={menu.x} y={menu.y} onClose={closeMenu}>
+            <li onClick={() => setRenaming(menu.build)}>Rename</li>
+            <li onClick={() => onEdit(buildEdits.duplicate(menu.build))}>Duplicate</li>
+            <li onClick={() => remove(menu.build)}>Delete</li>
+            <li onClick={() => setApplying(menu.build)}>Apply…</li>
+            <li onClick={() => setSending(menu.build)}>Send to phone…</li>
+          </ContextMenu>
+        )}
+        {missing && (
+          <Dialog title="Not on disk" onClose={closeMissing}>
+            <p>
+              These mods are active in the game but not found on disk, so “{missing.build}” does not include them:
+            </p>
+            <ul>
+              {missing.mods.map((m) => (
+                <li key={m}>{m}</li>
+              ))}
+            </ul>
+            <div className="buttons">
+              <button className="primary" autoFocus onClick={closeMissing}>
+                OK
+              </button>
+            </div>
+          </Dialog>
+        )}
+        {applying && <ApplyDialog build={applying} nameOf={nameOf} onClose={closeApply} />}
+        {sending && <SendDialog build={sending} nameOf={nameOf} onClose={closeSend} />}
+      </div>
+      {hasCurrent && (
+        <button className="apply-fab" title={`Write “${current}” to the game's mod list`} onClick={() => setApplying(current)}>
+          <ApplyIcon />
+          Apply
+        </button>
       )}
-      {applying && <ApplyDialog build={applying} nameOf={nameOf} onClose={closeApply} />}
-      {sending && <SendDialog build={sending} nameOf={nameOf} onClose={closeSend} />}
-    </div>
+    </>
+  );
+}
+
+/** A wide arrow pointing at the RimWorld emblem (a star in a ring): the build goes into the game. */
+function ApplyIcon() {
+  return (
+    <span className="apply-icon" aria-hidden="true">
+      <svg className="apply-arrow" viewBox="0 0 18 24" fill="currentColor">
+        <path d="M1 9h9V4l7.5 8L10 20v-5H1z" />
+      </svg>
+      <svg className="apply-emblem" viewBox="0 0 24 24" fill="currentColor">
+        <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="2.2" />
+        <path d="M12.00 4.70L13.91 9.97L19.51 10.16L15.09 13.60L16.64 18.99L12.00 15.85L7.36 18.99L8.91 13.60L4.49 10.16L10.09 9.97Z" />
+      </svg>
+    </span>
   );
 }

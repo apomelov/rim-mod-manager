@@ -122,3 +122,11 @@ main { position: relative; }
 .setup-check.bad { color: var(--error); }
 .small { font-size: 0.85em; }
 .setup .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+/* Floating Apply button over the tree (BuildTabs); the tree leaves APPLY_BUTTON_ROOM below its last row. */
+.apply-fab { position: absolute; right: 28px; bottom: 20px; z-index: 4; display: flex; align-items: center; gap: 10px; padding: 12px 24px 12px 18px; font: inherit; font-size: 1.15em; font-weight: 600; color: var(--text); background: var(--accent); border: 1px solid var(--drop); border-radius: 28px; box-shadow: 0 4px 16px rgba(0,0,0,.45); cursor: pointer; }
+.apply-fab:hover { background: #3a5a8a; }
+.apply-fab:active { transform: translateY(1px); }
+.apply-icon { display: flex; align-items: center; gap: 3px; flex: none; }
+.apply-arrow { width: 18px; height: 24px; }
+.apply-emblem { width: 30px; height: 30px; }

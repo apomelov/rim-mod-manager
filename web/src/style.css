@@ -63,3 +63,12 @@ button.danger { background: #ffe3e3; border-color: #b00020; }
 .flags { flex: none; display: inline-flex; gap: 2px; font-size: 0.9em; color: var(--muted); }
 .lang-code { font-size: 0.75em; padding: 0 2px; border: 1px solid var(--border); border-radius: 3px; }
 .dialog input.wide { width: 100%; box-sizing: border-box; }
+
+/* Floating Apply button over the tree (BuildTabs); the tree leaves APPLY_BUTTON_ROOM below its last row. */
+main { position: relative; }
+.apply-fab { position: absolute; right: 28px; bottom: 20px; z-index: 4; display: flex; align-items: center; gap: 10px; padding: 12px 24px 12px 18px; font: inherit; font-size: 1.15em; font-weight: 600; color: black; background: var(--accent); border: 1px solid #7aa2e0; border-radius: 28px; box-shadow: 0 4px 16px rgba(0,0,0,.45); cursor: pointer; }
+.apply-fab:hover { background: #c9dcff; }
+.apply-fab:active { transform: translateY(1px); }
+.apply-icon { display: flex; align-items: center; gap: 3px; flex: none; }
+.apply-arrow { width: 18px; height: 24px; }
+.apply-emblem { width: 30px; height: 30px; }

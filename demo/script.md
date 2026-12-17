@@ -34,7 +34,7 @@ At the start and end of each take, park the mouse in the bottom-right corner, so
 >
 > Теперь сборки. Сборка — это именной набор галочек поверх дерева. Самый быстрый способ начать — кнопка «из игры»: текущий список модов становится сборкой. Или собираю с нуля: беру качество жизни, мебель и склады, а машины не беру. Галочка на папке берёт всё внутри. Вкладки переключаются за клик: дерево одно, наборы разные.
 >
-> Активация. В сборке я отмечал только то, что хочу. Зависимости и переводы менеджер добавит сам, а список отсортирует так же, как кнопка автосортировки в игре. Если не хватает зависимости, он не даст записать сломанный список и покажет, что скачать. Перед записью старый список уходит в бэкап.
+> Применяем сборку к игре. В ней я отмечал только то, что хочу. Зависимости и переводы менеджер добавит сам, а список отсортирует так же, как кнопка автосортировки в игре. Если не хватает зависимости, он не даст записать сломанный список и покажет, что скачать. Перед записью старый список уходит в бэкап.
 >
 > Запускаю игру — всё на месте, по порядку, с переводами. Ничего не надо двигать руками.
 >
@@ -42,7 +42,7 @@ At the start and end of each take, park the mouse in the bottom-right corner, so
 
 ## Before recording the video
 
-- [ ] In the **main** app (not the demo): make sure the current game list is saved as a build (⤓ or an existing tab). After recording, activate it to get the game back to normal.
+- [ ] In the **main** app (not the demo): make sure the current game list is saved as a build (⤓ or an existing tab). After recording, apply it to get the game back to normal.
 - [ ] In the game, the list you want to show in scene 6 (⤓ "From game") is active. It is read as is.
 - [ ] Browser in fullscreen (F11), zoom 130%. Do not move the mouse to the top edge during a take: the toolbar slides out.
 - [ ] OBS: canvas and output 1920×1200, 30 fps, MKV, Window Capture (Xcomposite) with Reset Transform; a separate OBS scene with the game window for scenes 0 and 8. Start/stop on a global hotkey.
@@ -127,11 +127,11 @@ Screen: title card "RimWorld Mod Manager" (made in Kdenlive), or the app's main 
 3. Untick one mod inside QoL: the folder checkbox turns to "partly".
 4. Click the **From game** tab, then back to **Уютная колония**: the ticks change, the tree stays.
 
-### Scene 7. Activation — ~25 s · cue «Активация» · state `built`
+### Scene 7. Apply — ~25 s · cue «Применяем сборку» · state `built`
 
-1. Right-click the **Уютная колония** tab → **Activate…**
+1. With the **Уютная колония** tab open, click the big **Apply** button at the bottom right of the tree.
 2. Pause on the dialog 3 s: Selected 41, Dependencies +4, Translations +16, Total 62. Point at the line about the backup.
-3. Click **Activate** → "Wrote 62 entries … Backup …". Pause 2 s.
+3. Click **Apply** in the dialog → "Wrote 62 entries … Backup …". Pause 2 s.
 
 ### Scene 8. Payoff — ~10 s · cue «Запускаю игру»
 
