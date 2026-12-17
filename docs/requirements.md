@@ -103,7 +103,7 @@ Why manual first: the mark must be correct and always reconfigurable; automation
 Builds are tabs over the same tree; switching a tab changes the checkboxes, nothing else: folders' expanded state belongs to the library, not to a build, and the tree keeps its scroll position.
 
 - **Tabs** sit above the tree, like browser tabs; the last ones create a new build: "+" an empty one, "⤓" one from the game's current mod list. A tab's context menu: rename, duplicate, delete (with confirmation), apply (see Apply button below), send to phone (see below). The current tab is stored in the library file.
-- **Apply button:** a large floating button over the tree, bottom right of the viewport, in the theme's accent colour, with an icon (a wide arrow pointing at the RimWorld emblem, drawn in the button's text colour to fit the theme) and the text "Apply". The emblem is not shipped with the app: the server downloads it once from the RimWorld wiki into `cache/` in the config folder and serves it from there; when that fails (offline), the button shows a drawn star in a ring instead, and the download is retried only after a restart. Why not link the wiki directly: the app must work offline, and the wiki sends no CORS header, which a CSS mask needs. It applies the current tab's build, with the same confirmation as the menu item: the selected mods, their required dependencies and the available translations will be written directly to the game's mod list. Shown whenever there is a build and always enabled: the app does not know whether the build is still in the game, since the mod list can be changed elsewhere (see Reverse detection). The tree leaves room below its last row so the button never covers it. Why: in a web app a context menu is not discoverable, and users did not find activation there. Why "Apply" and not "Activate": "active" was ambiguous (the open tab or the build in the game), and the icon says where the build goes.
+- **Apply button:** a large floating button over the tree, bottom right of the viewport, in the theme's accent colour, with an icon (a wide arrow pointing at the RimWorld emblem, drawn in the button's text colour to fit the theme) and the text "Apply". The emblem is not shipped with the app: the server downloads it once from the RimWorld wiki into `cache/` in the config folder and serves it from there; when that fails (offline), the button shows a drawn star in a ring instead, and the download is retried only after a restart. Why not link the wiki directly: the app must work offline, and the wiki sends no CORS header, which a CSS mask needs. It applies the current tab's build, with the same confirmation as the menu item: the selected mods, their required dependencies and the available translations will be written directly to the game's mod list. Shown whenever there is a build. Disabled, reading "✓ Applied", when the build is in the game as is (see Game status); enabled otherwise, including when only the order differs, since applying then changes the order. The tree leaves room below its last row so the button never covers it. Why: in a web app a context menu is not discoverable, and users did not find activation there. Why "Apply" and not "Activate": "active" was ambiguous (the open tab or the build in the game), and the icon says where the build goes.
 - **Checkboxes** are hidden while there are no builds. Sortout has no folder checkbox (one click must not select every unsorted mod); the mods inside it do. Translation rows have none: translations are added when a build is applied.
 
 - **Content:** a build stores only explicitly selected mods. Dependencies, translations and libraries are added when a build is applied, never stored.
@@ -113,12 +113,14 @@ Builds are tabs over the same tree; switching a tab changes the checkboxes, noth
 - **Create from the game** reads `ModsConfig.xml` (never writes it) and selects every active mod on disk, dependencies included, in the game's order. Left out: Core (always written) and marked translations (no checkbox; added when a build is applied, so one whose original is not active is dropped). Mods not on disk are left out and listed after the import. Why keep dependencies: content mods pull each other in, and the user knows the list by its size; a minimal set that applying expands again looks like half the mods were lost.
 - **Edits save immediately**; duplicate and the backup made on apply make experiments safe.
 - **Apply** writes the build to the game's mod list (see Export pipeline).
-- **Reverse detection** (reading the current game mod list) never creates lists by default:
-  - Strip dependencies, translations and libraries from `ModsConfig.xml`, then compare with existing builds.
-  - Exact match → highlight that tab as active.
-  - Close match → show the diff ("+2, −1") and offer to update that build or save as new.
-  - No match → offer a new build.
-- On startup, show which build is currently in the game and whether it was changed from inside RimWorld.
+- **Game status** (which build is in the game): a dry run of Apply for every build (the plan, nothing written) is compared with the active mods in `ModsConfig.xml`.
+  - Same mods in the same order → *exact*: the tab gets a solid outline in a contrasting colour (green), and the Apply button is disabled for it.
+  - Same mods, other order (e.g. sorted by RimSort or by hand in the game) → *same set*: a dashed outline; Apply stays enabled and its tooltip says the order differs.
+  - Otherwise no outline. A blocked build (missing dependency, cycle) is compared all the same: the game list may have been put together elsewhere.
+  - Recomputed when `ModsConfig.xml` changes (the server watches its folder: the game replaces the file rather than writing into it), after the library is reloaded or edited, and after a rescan. The client learns of changes by long polling: no new dependency, and one small status does not need a push channel.
+  - Why a dry run instead of stripping dependencies and translations from the game list: the plan is exactly what Apply would write, so "exact" means applying would change nothing. It costs milliseconds per build on the existing scan.
+  - A side effect: after Apply the watcher sees the new file and the tab turns green, which confirms the write.
+- **Reverse detection, later:** a close match shows the diff ("+2, −1") and offers to update that build or save it as new; no match offers a new build. It never creates builds by itself.
 - **Send to phone:** a build goes to RimDroid (RimWorld on Android) as a *preset*, RimDroid's resolved mod list in load order with Workshop IDs, over `adb`; the phone downloads what it lacks. Same pipeline as applying, but nothing in the build blocks it: RimDroid downloads and sorts on its side; every mod with a known Workshop ID goes in, including dependencies missing on the PC. Needs `adb` (in `PATH` or the `adbPath` setting); without it the rest of the app works and sending asks for the path. Spec and contract: `docs/rimdroid.md`.
 - **Sharing for multiplayer:** export/import a build as a file; on import, show which mods are missing locally.
 
@@ -190,7 +192,7 @@ The MVP is tree + checkboxes + builds + export; everything else waits until it h
 
 **Later:**
 
-- Reverse detection with diffs.
+- Reverse detection with diffs (close match, no match; see Game status).
 - Build export/import for multiplayer.
 - Per-mod notes.
 
