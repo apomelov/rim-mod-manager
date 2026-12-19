@@ -138,3 +138,7 @@ main { position: relative; }
 .tab.in-game.sameSet { outline-style: dashed; }
 .apply-fab:disabled { opacity: .55; cursor: default; box-shadow: none; transform: none; }
 .apply-fab:disabled:hover { background: var(--accent); }
+
+/* Close match (see BuildTabs): "+2 −1" after the tab name; also used in the update dialog. */
+.diff { margin-left: 6px; padding: 0 5px; border: 1px solid var(--in-game); border-radius: 8px; font-size: 0.8em; font-weight: normal; color: var(--in-game); white-space: nowrap; }
+.dialog .diff { margin-left: 0; }

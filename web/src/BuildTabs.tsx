@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import { buildEdits, emblemAvailable, EMBLEM_URL, importGame, type Build, type GameMatch, type LibraryResponse } from "./api";
+import { buildEdits, emblemAvailable, EMBLEM_URL, importGame, type Build, type BuildMatch, type GameMatch, type LibraryResponse } from "./api";
 import { ApplyDialog } from "./ApplyDialog";
 import { SendDialog } from "./SendDialog";
+import { UpdateDialog } from "./UpdateDialog";
 import { Dialog, useConfirm } from "./Dialog";
 import { ContextMenu } from "./Menu";
 import { freshName } from "./treeData";
@@ -10,7 +11,7 @@ interface Props {
   builds: Build[];
   current?: string;
   /** Builds that match the game's mod list (see GameStatusView). */
-  inGame: Record<string, GameMatch>;
+  inGame: Record<string, BuildMatch>;
   onEdit: (edit: Promise<LibraryResponse>) => Promise<boolean>;
   nameOf: (packageId: string) => string;
 }
@@ -20,6 +21,8 @@ export function BuildTabs({ builds, current, inGame, onEdit, nameOf }: Props) {
   const [applying, setApplying] = useState<string>();
   const closeApply = useCallback(() => setApplying(undefined), []);
   const [sending, setSending] = useState<string>();
+  const [updating, setUpdating] = useState<string>();
+  const closeUpdate = useCallback(() => setUpdating(undefined), []);
   const closeSend = useCallback(() => setSending(undefined), []);
   const [menu, setMenu] = useState<{ x: number; y: number; build: string } | null>(null);
   const [renaming, setRenaming] = useState<string>();
@@ -67,7 +70,7 @@ export function BuildTabs({ builds, current, inGame, onEdit, nameOf }: Props) {
   }
 
   const hasCurrent = builds.some((b) => b.name === current);
-  const currentMatch = current ? inGame[current] : undefined;
+  const currentMatch = current ? inGame[current]?.match : undefined;
 
   return (
     <>
@@ -77,14 +80,16 @@ export function BuildTabs({ builds, current, inGame, onEdit, nameOf }: Props) {
             key={b.name}
             role="tab"
             aria-selected={b.name === current}
-            className={["tab", b.name === current && "current", inGame[b.name] && `in-game ${inGame[b.name]}`].filter(Boolean).join(" ")}
+            className={["tab", b.name === current && "current", outlined(inGame[b.name]) && `in-game ${inGame[b.name].match}`]
+              .filter(Boolean)
+              .join(" ")}
             onClick={() => b.name !== current && onEdit(buildEdits.setCurrent(b.name))}
             onDoubleClick={() => setRenaming(b.name)}
             onContextMenu={(e) => {
               e.preventDefault();
               setMenu({ x: e.clientX, y: e.clientY, build: b.name });
             }}
-            title={`${b.mods.length} mod(s) selected${IN_GAME_NOTE[inGame[b.name]] ?? ""}`}
+            title={`${b.mods.length} mod(s) selected${inGame[b.name] ? IN_GAME_NOTE[inGame[b.name].match] : ""}`}
           >
             {renaming === b.name ? (
               <input
@@ -103,7 +108,14 @@ export function BuildTabs({ builds, current, inGame, onEdit, nameOf }: Props) {
                 }}
               />
             ) : (
-              b.name
+              <>
+                {b.name}
+                {inGame[b.name]?.match === "close" && (
+                  <span className="diff">
+                    +{inGame[b.name].added.length} −{inGame[b.name].removed.length}
+                  </span>
+                )}
+              </>
             )}
           </div>
         ))}
@@ -121,6 +133,7 @@ export function BuildTabs({ builds, current, inGame, onEdit, nameOf }: Props) {
             <li onClick={() => remove(menu.build)}>Delete</li>
             <li onClick={() => setApplying(menu.build)}>Apply…</li>
             <li onClick={() => setSending(menu.build)}>Send to phone…</li>
+            {inGame[menu.build]?.match === "close" && <li onClick={() => setUpdating(menu.build)}>Update from game…</li>}
           </ContextMenu>
         )}
         {missing && (
@@ -142,6 +155,9 @@ export function BuildTabs({ builds, current, inGame, onEdit, nameOf }: Props) {
         )}
         {applying && <ApplyDialog build={applying} nameOf={nameOf} onClose={closeApply} />}
         {sending && <SendDialog build={sending} nameOf={nameOf} onClose={closeSend} />}
+        {updating && (
+          <UpdateDialog build={updating} nameOf={nameOf} onEdit={onEdit} onSaveAsNew={fromGame} onClose={closeUpdate} />
+        )}
       </div>
       {hasCurrent && (
         <button
@@ -167,7 +183,11 @@ export function BuildTabs({ builds, current, inGame, onEdit, nameOf }: Props) {
 const IN_GAME_NOTE: Record<GameMatch, string> = {
   exact: "\nIn the game as is",
   sameSet: "\nIn the game, in another order",
+  close: "\nClose to the game's mod list: + in the game only, − in the build only. Right-click to update it from the game",
 };
+
+/** Only a build with the game's mods gets an outline; a close one gets a diff badge instead. */
+const outlined = (m?: BuildMatch) => m?.match === "exact" || m?.match === "sameSet";
 
 /** A wide arrow pointing at the RimWorld emblem: the build goes into the game. */
 function ApplyIcon() {

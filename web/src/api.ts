@@ -35,13 +35,21 @@ export interface LibraryResponse {
   gameStatus: GameStatusView;
 }
 
-/** exact: same mods in the same order as the game; sameSet: same mods, other order. */
-export type GameMatch = "exact" | "sameSet";
+/** exact: same mods in the same order as the game; sameSet: same mods, other order; close: up to 5 mods apart. */
+export type GameMatch = "exact" | "sameSet" | "close";
+
+export interface BuildMatch {
+  match: GameMatch;
+  /** In the game, not in the build's plan. */
+  added: string[];
+  /** In the build's plan, not in the game. */
+  removed: string[];
+}
 
 export interface GameStatusView {
   version: number;
   /** Builds that match the game, by name; the rest do not. */
-  builds: Record<string, GameMatch>;
+  builds: Record<string, BuildMatch>;
 }
 
 /** Long poll: resolves once the server's status version differs from `after` (or after ~25 s with the current one). */
@@ -164,6 +172,7 @@ export const buildEdits = {
   rename: (name: string, newName: string) => post("/api/builds/rename", { name, newName }),
   duplicate: (name: string) => post("/api/builds/duplicate", { name }),
   remove: (name: string) => post("/api/builds/delete", { name }),
+  updateFromGame: (name: string) => post("/api/builds/update-from-game", { name }),
   setCurrent: (name: string) => post("/api/builds/current", { name }),
   select: (build: string, mods: string[], selected: boolean) => post("/api/builds/select", { build, mods, selected }),
 };
@@ -335,4 +344,24 @@ export function emblemAvailable(): Promise<boolean> {
     () => false,
   );
   return emblem;
+}
+
+/** What "Update from the game" would change in a build (see UpdateFromGame on the server). */
+export interface UpdatePlan {
+  added: string[];
+  removed: string[];
+  select: string[];
+  unselect: string[];
+  selection: string[];
+  /** "−" mods that stay, pulled in by selected mods. */
+  kept: { mod: string; by: string[] }[];
+  notOnDisk: string[];
+  translationsLeftOut: string[];
+  matchesAfter: boolean;
+}
+
+export async function fetchUpdatePlan(build: string): Promise<UpdatePlan> {
+  const res = await fetch(`/api/builds/update-from-game?build=${encodeURIComponent(build)}`);
+  if (!res.ok) throw await errorOf(res, "update preview");
+  return res.json();
 }
