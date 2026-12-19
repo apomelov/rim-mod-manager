@@ -30,13 +30,16 @@ class GameStatusTest {
     private val onDisk = listOf(mod("a.mod"), mod("b.mod", loadAfter = listOf("a.mod")), mod("c.mod"), mod("needs.lib", deps = listOf("gone.lib")))
         .associateBy { it.packageId }
 
-    private fun status(builds: Map<String, List<String>>, active: List<String>, translations: Map<String, List<String>> = emptyMap()) =
+    private fun full(builds: Map<String, List<String>>, active: List<String>, disk: Map<PackageId, Mod> = onDisk) =
         GameStatus.of(
             builds = builds.mapValues { (_, v) -> ids(*v.toTypedArray()) },
-            onDisk = onDisk,
-            translations = translations.map { (t, o) -> id(t) to ids(*o.toTypedArray()) }.toMap(),
+            onDisk = disk,
+            translations = emptyMap(),
             active = ids(*active.toTypedArray()),
         )
+
+    /** Only the match level of each build. */
+    private fun status(builds: Map<String, List<String>>, active: List<String>) = full(builds, active).mapValues { it.value.match }
 
     @Test
     fun `same mods in the same order is exact`() {
@@ -49,10 +52,43 @@ class GameStatusTest {
     }
 
     @Test
-    fun `a mod more or less is no match, and no match is left out of the result`() {
+    fun `a mod more or less is close, with the diff - added in game order, removed in plan order`() {
         val builds = mapOf("B" to listOf("a.mod", "b.mod"))
-        assertEquals(emptyMap(), status(builds, listOf(core, "a.mod")))
-        assertEquals(emptyMap(), status(builds, listOf(core, "a.mod", "b.mod", "c.mod")))
+        assertEquals(
+            mapOf("B" to GameStatus.BuildMatch(Match.CLOSE, added = emptyList(), removed = ids("b.mod"))),
+            full(builds, listOf(core, "a.mod")),
+        )
+        assertEquals(
+            mapOf("B" to GameStatus.BuildMatch(Match.CLOSE, added = ids("x.mod", "c.mod"), removed = ids("a.mod"))),
+            full(builds, listOf(core, "x.mod", "b.mod", "c.mod")),
+        )
+    }
+
+    @Test
+    fun `order does not count in a close diff`() {
+        assertEquals(mapOf("B" to Match.CLOSE), status(mapOf("B" to listOf("a.mod", "b.mod")), listOf("b.mod", core)))
+    }
+
+    @Test
+    fun `up to 5 mods apart is close, 6 is no match and is left out of the result`() {
+        val five = listOf(core, "a.mod", "b.mod", "x1", "x2", "x3", "x4", "x5")
+        assertEquals(mapOf("B" to Match.CLOSE), status(mapOf("B" to listOf("a.mod", "b.mod")), five))
+        assertEquals(mapOf("B" to Match.CLOSE), status(mapOf("B" to listOf("a.mod", "b.mod")), listOf(core, "x1", "x2", "x3")))
+        assertEquals(emptyMap(), status(mapOf("B" to listOf("a.mod", "b.mod")), five + "x6"))
+        assertEquals(emptyMap(), status(mapOf("B" to listOf("a.mod", "b.mod")), listOf(core, "x1", "x2", "x3", "x4")))
+    }
+
+    @Test
+    fun `game mods not on disk count in the diff`() {
+        assertEquals(
+            mapOf("B" to GameStatus.BuildMatch(Match.CLOSE, added = ids("gone.mod"))),
+            full(mapOf("B" to listOf("a.mod")), listOf(core, "a.mod", "gone.mod")),
+        )
+    }
+
+    @Test
+    fun `a mod listed twice in the game counts once`() {
+        assertEquals(mapOf("B" to Match.SAME_SET), status(mapOf("B" to listOf("a.mod")), listOf(core, "a.mod", "a.mod")))
     }
 
     @Test
@@ -65,21 +101,22 @@ class GameStatusTest {
             translations = withTranslation.map { (t, o) -> id(t) to ids(*o.toTypedArray()) }.toMap(),
             active = ids(core, "a.mod", "a.mod.ru"),
         )
-        assertEquals(mapOf("B" to Match.EXACT), result)
-        // Without the translation in the game, the list Apply would write differs.
+        assertEquals(mapOf("B" to Match.EXACT), result.mapValues { it.value.match })
+        // Without the translation in the game, the list Apply would write has one mod more.
         val withoutTr = GameStatus.of(
             builds = mapOf("B" to ids("a.mod")),
             onDisk = onDiskWithTr,
             translations = withTranslation.map { (t, o) -> id(t) to ids(*o.toTypedArray()) }.toMap(),
             active = ids(core, "a.mod"),
         )
-        assertEquals(emptyMap(), withoutTr)
+        assertEquals(mapOf("B" to GameStatus.BuildMatch(Match.CLOSE, removed = ids("a.mod.ru"))), withoutTr)
     }
 
     @Test
     fun `several builds can match the same game list`() {
         val builds = mapOf("One" to listOf("a.mod", "b.mod"), "Copy" to listOf("b.mod", "a.mod"), "Other" to listOf("c.mod"))
-        assertEquals(mapOf("One" to Match.EXACT, "Copy" to Match.EXACT), status(builds, listOf(core, "a.mod", "b.mod")))
+        // "Other" is 3 mods apart: close.
+        assertEquals(mapOf("One" to Match.EXACT, "Copy" to Match.EXACT, "Other" to Match.CLOSE), status(builds, listOf(core, "a.mod", "b.mod")))
     }
 
     @Test

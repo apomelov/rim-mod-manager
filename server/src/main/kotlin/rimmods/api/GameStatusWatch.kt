@@ -21,7 +21,7 @@ import rimmods.scan.ModsConfigReader
 
 /** Builds in the game (see [GameStatus]); [version] changes whenever [builds] does, for long polling. */
 @Serializable
-data class GameStatusView(val version: Long = 0, val builds: Map<String, GameStatus.Match> = emptyMap())
+data class GameStatusView(val version: Long = 0, val builds: Map<String, GameStatus.BuildMatch> = emptyMap())
 
 /**
  * Keeps [GameStatusView] current (requirements, Builds, Game status): recomputed on request, and when

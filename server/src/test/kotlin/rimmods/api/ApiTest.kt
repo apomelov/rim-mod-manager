@@ -182,21 +182,56 @@ class ApiTest {
 
         post("/api/builds/apply", """{"build":"Solo"}""")
         val applied = poll(edited.gameStatus.version)
-        assertEquals(mapOf("Solo" to rimmods.export.GameStatus.Match.EXACT), applied.builds)
+        assertEquals(mapOf("Solo" to rimmods.export.GameStatus.Match.EXACT), applied.builds.mapValues { it.value.match })
 
         // Changed elsewhere (e.g. in the game): same mods, other order.
         settings.modsConfigFile.writeText(
             "<ModsConfigData><version>1.6.1 rev1</version><activeMods><li>a.mod</li><li>ludeon.rimworld</li></activeMods></ModsConfigData>",
         )
         val reordered = poll(applied.version)
-        assertEquals(mapOf("Solo" to rimmods.export.GameStatus.Match.SAME_SET), reordered.builds)
+        assertEquals(mapOf("Solo" to rimmods.export.GameStatus.Match.SAME_SET), reordered.builds.mapValues { it.value.match })
 
         // An edit answers with the status right away, no polling needed.
         val unselected = json.decodeFromString<LibraryResponse>(
             post("/api/builds/select", """{"build":"Solo","mods":["a.mod"],"selected":false}""").bodyAsText(),
         )
-        assertEquals(emptyMap(), unselected.gameStatus.builds)
+        assertEquals(
+            mapOf("Solo" to rimmods.export.GameStatus.BuildMatch(rimmods.export.GameStatus.Match.CLOSE, added = listOf(rimmods.scan.PackageId.of("a.mod")))),
+            unselected.gameStatus.builds,
+        )
         assertTrue(unselected.gameStatus.version > reordered.version)
+    }
+
+    @Test
+    fun `update from the game - preview changes nothing, confirm brings the build to the game list`() = testApplication {
+        val settings = settings()
+        settings.modsConfigFile.writeText(
+            "<ModsConfigData><version>1.6.1 rev1</version><activeMods><li>ludeon.rimworld</li><li>a.mod.ru</li></activeMods></ModsConfigData>",
+        )
+        application { module(settings) }
+
+        suspend fun post(path: String, body: String) = client.post(path) {
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }
+
+        post("/api/builds/create", """{"name":"Solo"}""")
+        val before = json.decodeFromString<LibraryResponse>(
+            post("/api/builds/select", """{"build":"Solo","mods":["a.mod"],"selected":true}""").bodyAsText(),
+        )
+        assertEquals(rimmods.export.GameStatus.Match.CLOSE, before.gameStatus.builds.getValue("Solo").match)
+
+        val preview = json.decodeFromString<rimmods.export.UpdateFromGame.Plan>(client.get("/api/builds/update-from-game?build=Solo").bodyAsText())
+        assertEquals(listOf("a.mod.ru"), preview.select.map { it.value })
+        assertEquals(listOf("a.mod"), preview.unselect.map { it.value })
+        assertTrue(preview.matchesAfter)
+        assertTrue("a.mod\n" in settings.libraryFile.readText()) // preview writes nothing
+
+        val after = json.decodeFromString<LibraryResponse>(post("/api/builds/update-from-game", """{"name":"Solo"}""").bodyAsText())
+        assertEquals(listOf("a.mod.ru"), after.builds.single { it.name == "Solo" }.mods)
+        assertEquals(rimmods.export.GameStatus.Match.EXACT, after.gameStatus.builds.getValue("Solo").match)
+
+        assertEquals(HttpStatusCode.BadRequest, post("/api/builds/update-from-game", """{"name":"Nope"}""").status)
     }
 
     @Test

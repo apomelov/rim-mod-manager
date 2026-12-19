@@ -4,7 +4,10 @@ import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.RoutingCall
+import io.ktor.server.routing.get
 import io.ktor.server.routing.post
+import io.ktor.http.HttpStatusCode
+import rimmods.export.UpdateFromGame
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
@@ -13,6 +16,7 @@ import rimmods.library.BuildEdits
 import rimmods.library.FolderPath
 import rimmods.library.GameImport
 import rimmods.library.Library
+import rimmods.library.LibraryEditException
 import rimmods.library.LibraryEdits
 import rimmods.library.LibraryStore
 import rimmods.scan.ModsConfigReader
@@ -103,6 +107,25 @@ fun Route.libraryEditRoutes(state: AppState) {
     post("/api/library/unmark-translation") {
         val r = call.receive<UnmarkTranslationRequest>()
         call.edit { LibraryEdits.unmarkTranslation(it, PackageId.of(r.translation)) }
+    }
+
+    /** Update a build from the game (see [UpdateFromGame]): computed on the library and game list of the moment. */
+    fun updatePlan(library: Library, build: String): UpdateFromGame.Plan {
+        val b = library.builds.firstOrNull { it.name == build } ?: throw LibraryEditException("No build '$build'")
+        val active = ModsConfigReader.read(state.settings().modsConfigFile).activeMods
+        return UpdateFromGame.of(b.mods, state.current().byId, library.translations, active)
+    }
+    get("/api/builds/update-from-game") {
+        val build = call.request.queryParameters["build"] ?: return@get call.respond(HttpStatusCode.BadRequest)
+        call.respond(updatePlan(LibraryStore.load(state.settings().libraryFile).library, build))
+    }
+    post("/api/builds/update-from-game") {
+        val r = call.receive<BuildRequest>()
+        call.edit { library ->
+            val plan = updatePlan(library, r.name)
+            val unselected = BuildEdits.select(library, r.name, plan.unselect, selected = false)
+            BuildEdits.select(unselected, r.name, plan.select, selected = true)
+        }
     }
 
     post("/api/builds/create") {
