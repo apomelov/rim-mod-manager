@@ -41,7 +41,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Native package
         shell: bash
-        run: ./gradlew :server:jpackageZip
+        # A v1.2.3 tag sets the package version; manual runs keep the default.
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            ./gradlew :server:jpackageZip -PappVersion="${GITHUB_REF_NAME#v}"
+          else
+            ./gradlew :server:jpackageZip
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: rimworld-mod-manager-${{ runner.os }}

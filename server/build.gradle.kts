@@ -87,8 +87,13 @@ listOf("distZip", "distTar", "installDist", "shadowDistZip", "shadowDistTar", "i
 // --- Native packages: the app with a trimmed Java runtime, built by jpackage for the current OS -------
 // jpackage cannot cross-build: CI builds one per OS (.github/workflows/package.yml).
 
-/** Package version. macOS requires the first number to be at least 1. */
-val appVersion = "1.0.0"
+/**
+ * Package version: `-PappVersion=1.2.3`, passed by CI from a `v1.2.3` tag; 1.0.0 for local and manual builds.
+ * jpackage takes up to three numbers, and macOS requires the first to be at least 1.
+ */
+val appVersion = providers.gradleProperty("appVersion").getOrElse("1.0.0").also {
+    require(Regex("""[1-9]\d*(\.\d+){0,2}""").matches(it)) { "appVersion must be like 1.2.3, got '$it'" }
+}
 val currentOs = System.getProperty("os.name").lowercase().let {
     when {
         it.startsWith("windows") -> "windows"

@@ -55,7 +55,7 @@ Stack: Kotlin + Ktor backend, React + TypeScript (Vite) frontend, one Gradle pro
 ./gradlew :server:jpackageZip   # native package with a bundled Java for the current OS
 ```
 
-Native packages for Linux, Windows and macOS are built by GitHub Actions (`.github/workflows/package.yml`).
+Native packages for Linux, Windows and macOS are built by GitHub Actions (`.github/workflows/package.yml`). To release, push a tag like `v1.2.3`: it sets the package version, and the workflow makes a draft release with the packages attached; publish the draft on GitHub.
 
 ## Documentation
 
